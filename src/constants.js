@@ -1,0 +1,1 @@
+// export const DB_NAME="bynatablet_site_db"
