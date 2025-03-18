@@ -1,9 +1,58 @@
 import { asyncHandler } from "../utils/asyncHandler.js"
+import  ApiError  from "../utils/apiErrors.js"
+import { User } from "../models/user.modle.js"
+import {uploadOnCloudinary} from "../utils/cloudinary.js"
+import ApiResponse from "../utils/apiResponse.js"
 
 const registerUser = asyncHandler(async (req, res) => {
-    res.status(200).json({
-        messgae:"ok"
+    const { fullName, email, username, password } = req.body
+    console.log("email", email)
+
+    if ([fullName, username, password, email].some((item) => item?.trim() === "")) {
+        throw new ApiError(400, "All Fields Are Required")
+    }
+    const UserExited = await User.findOne({ $or: [{ username }, { email }] })
+
+    if (UserExited) {
+        throw new ApiError(409, "A User With This Username Or Email Already Exists.")
+    }
+
+    const avatarLocalPath = req.files?.avatar[0]?.path
+    
+
+    if (!avatarLocalPath) {
+        throw new ApiError(400, "Avatar Is Needed");
+    }
+
+    const avatar = await uploadOnCloudinary(avatarLocalPath);
+
+    if(!avatar){
+        throw new ApiError(400, "Avatar Is Needed")
+    }
+
+    const user = await  User.create({
+        fullName,
+        avatar: avatar?.url || "",
+        email,
+        password,
+        username: username.toLowerCase()
     })
+
+    const createdUser = await User.findById(user._id).select(
+        "-password -refreshToken"
+    )
+
+    if (!createdUser) {
+        throw new ApiError(500, "User Not Created On The Backend")
+    }
+
+    return res.status(201).json(
+        new ApiResponse(201, createdUser, "User Created Successfully !")
+    )
+
+    
+
 })
 
-export {registerUser}
+
+export { registerUser }

@@ -8,7 +8,7 @@ class ApiError extends Error {
         errors = [],
         stack = ''
     ) {
-        supper(message) //overriding with supper
+        super(message) //overriding with supper
         this.statusCode = statusCode
         this.data = null
         this.message = message

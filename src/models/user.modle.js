@@ -1,30 +1,36 @@
 import mongoose, {Schema} from "mongoose";
+import bcrypt from "bcrypt"
 
 const userSchema = new mongoose.Schema(
-    {
-        username: {
-            Type: String,
+    {   
+        avatar: {
+            type: String, // cloudinary url
             required: true,
+        },
+
+        username: {
+            type: String,
+            unique: [true, "User Name Must Be Unique."],
             lowercase: true,
-            unique: [true, "User Name Must Be Unique."]
+            required: true,
         },
 
         fullName: {
             type: String,
-            required: true,
             trim: true,
-            index: true
+            index: true,
+            required: true,
         },
 
         email: {
-            Type: String,
-            required: true,
+            type: String,
+            unique: [true, "Please Enter Your Email."],
             lowercase: true,
-            unique: [true, "Please Enter Your Email."]
+            required: true,
         },
 
         password: {
-            Type: String,
+            type: String,
             required: true,
         },
 

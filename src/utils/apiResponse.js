@@ -6,7 +6,7 @@ class ApiResponse {
         message = 'Success'
 
     ) {
-        supper(message) //overriding with supper
+         //overriding with supper
         this.statusCode = statusCode
         this.data = data
         this.message = message
