@@ -6,7 +6,8 @@ import ApiResponse from "../utils/apiResponse.js"
 
 const registerUser = asyncHandler(async (req, res) => {
     const { fullName, email, username, password } = req.body
-    console.log("email", email)
+    
+    
 
     if ([fullName, username, password, email].some((item) => item?.trim() === "")) {
         throw new ApiError(400, "All Fields Are Required")
@@ -17,26 +18,27 @@ const registerUser = asyncHandler(async (req, res) => {
         throw new ApiError(409, "A User With This Username Or Email Already Exists.")
     }
 
-    const avatarLocalPath = req.files?.avatar[0]?.path
+    
+    // console.log(req.files);
+    let avatarImageLocalPath;
+    if (req.files && Array.isArray(req.files.avatar) && req.files.avatar.length > 0) {
+        avatarImageLocalPath = req.files.avatar[0].path
+    }
     
 
-    if (!avatarLocalPath) {
-        throw new ApiError(400, "Avatar Is Needed");
-    }
+    const avatar = await uploadOnCloudinary(avatarImageLocalPath);
 
-    const avatar = await uploadOnCloudinary(avatarLocalPath);
-
-    if(!avatar){
-        throw new ApiError(400, "Avatar Is Needed")
-    }
+    
 
     const user = await  User.create({
         fullName,
-        avatar: avatar?.url || "",
+        avatar: avatar?.url || "No_Avatar",
         email,
         password,
         username: username.toLowerCase()
     })
+    
+
 
     const createdUser = await User.findById(user._id).select(
         "-password -refreshToken"
@@ -46,6 +48,7 @@ const registerUser = asyncHandler(async (req, res) => {
         throw new ApiError(500, "User Not Created On The Backend")
     }
 
+    console.log("User Created Successfully !!")
     return res.status(201).json(
         new ApiResponse(201, createdUser, "User Created Successfully !")
     )

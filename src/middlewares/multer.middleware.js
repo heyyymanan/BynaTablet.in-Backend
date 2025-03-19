@@ -13,14 +13,12 @@ const generateUniqueFilename = (originalname) => {
 
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
-        cb(null, "./public/temp")
+        cb(null, "./public/temp");  // Set destination folder
     },
     filename: function (req, file, cb) {
-        const uniqueFilename = generateUniqueFilename(file.originalname);
-        cb(null, file.originalname)
+        const uniqueFilename = generateUniqueFilename(file.originalname);  
+        cb(null, uniqueFilename);  
     }
 })
 
-export const upload = multer({
-    storage
-})
+export const upload = multer({ storage });
