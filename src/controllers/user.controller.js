@@ -26,17 +26,17 @@ const generateAccessAndRefereshTokens = async(userId) =>{
 
 // USER_REGISTER
 const registerUser = asyncHandler(async (req, res) => {
-    const { fullName, email, username, password } = req.body
+    const { first_name, last_name, email,  password, phone_number } = req.body
     
     
 
-    if ([fullName, username, password, email].some((item) => item?.trim() === "")) {
-        throw new ApiError(400, "All Fields Are Required")
+    if ([first_name, last_name, password, email, phone_number].some(item => !item || item.trim() === "")) {
+        throw new ApiError(400, "All Fields Are Required");
     }
-    const UserExited = await User.findOne({ $or: [{ username }, { email }] })
+    const UserExited = await User.findOne({email,phone_number})
 
     if (UserExited) {
-        throw new ApiError(409, "A User With This Username Or Email Already Exists.")
+        throw new ApiError(409, "A User With This Email Or Phone Number Already Exists.")
     }
 
     
@@ -52,11 +52,13 @@ const registerUser = asyncHandler(async (req, res) => {
     
 
     const user = await  User.create({
-        fullName,
-        avatar: avatar?.url || "No_Avatar",
+        first_name,
+        last_name,
+        avatar: avatar?.url || "",
         email,
         password,
-        username: username.toLowerCase()
+        phone_number
+
     })
     
 
@@ -83,21 +85,21 @@ const registerUser = asyncHandler(async (req, res) => {
 const loginUser = asyncHandler(async (req, res) =>{
 
     // req body -> data
-    // username or email
+    // phone number or email
     //find the user
     //password check
     //access and referesh token
     //send cookie
 
-    const {email, username, password} = req.body
+    const {email, password} = req.body
     // console.log(email);
 
-    if (!username && !email) {
-        throw new ApiError(400, "username or email is required")
+    if (!phone_number || !email) {
+        throw new ApiError(400, "phone number or email is required")
     }
 
     const user = await User.findOne({
-        $or: [{username}, {email}]
+        $or: [{phone_number}, {email}]
     })
     // console.log(user)
 
@@ -247,9 +249,9 @@ const getCurrentUser = asyncHandler(async(req, res) => {
 })
 
 const updateAccountDetails = asyncHandler(async(req, res) => {
-    const {fullName, email} = req.body
+    const {first_name, last_name, email} = req.body
 
-    if (!fullName || !email) {
+    if (!first_name || !last_name || !email) {
         throw new ApiError(400, "All fields are required")
     }
 
@@ -257,7 +259,8 @@ const updateAccountDetails = asyncHandler(async(req, res) => {
         req.user?._id,
         {
             $set: {
-                fullName,
+                first_name,
+                last_name,
                 email: email
             }
         },

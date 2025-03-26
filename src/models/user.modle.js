@@ -1,22 +1,22 @@
-import mongoose, {Schema} from "mongoose";
+import mongoose, { Schema } from "mongoose";
 import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
 
 const userSchema = new mongoose.Schema(
-    {   
+    {
         avatar: {
-            type: String, // cloudinary url
-            required: true,
+            type: String, 
+            default: "No_Avatar_Defined"
         },
 
-        username: {
+        first_name: {
             type: String,
-            unique: [true, "User Name Must Be Unique."],
-            lowercase: true,
+            trim: true,
+            index: true,
             required: true,
         },
 
-        fullName: {
+        last_name: {
             type: String,
             trim: true,
             index: true,
@@ -35,10 +35,22 @@ const userSchema = new mongoose.Schema(
             required: true,
         },
 
+        phone_number: {
+            type: Number,
+            required: true,
+        },
+
         refreshToken: {
             type: String
         }
-    }, { timestamps: true })
+    }, 
+    { timestamps: true }
+);
+
+
+
+
+
 
 userSchema.pre("save", async function (next) {
     if (!this.isModified("password")) return next();
@@ -61,8 +73,8 @@ userSchema.methods.generateAccessToken = function () {
 
             _id: this._id,
             email: this.email,
-            username: this.username,
-            fullName: this.fullName
+            first_name: this.first_name,
+            last_name: this.last_name
         },
 
         // Secret_key_to_encode_token
