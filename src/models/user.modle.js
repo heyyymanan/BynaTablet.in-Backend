@@ -1,4 +1,4 @@
-import mongoose, { Schema } from "mongoose";
+import mongoose from "mongoose";
 import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
 
@@ -48,10 +48,6 @@ const userSchema = new mongoose.Schema(
 );
 
 
-
-
-
-
 userSchema.pre("save", async function (next) {
     if (!this.isModified("password")) return next();
 
@@ -91,6 +87,9 @@ userSchema.methods.generateRefreshToken = function () {
     return jwt.sign(
         {
             _id: this._id,
+            email: this.email,
+            first_name: this.first_name,
+            last_name: this.last_name
 
         },
         process.env.REFRESH_TOKEN_SECRET,
