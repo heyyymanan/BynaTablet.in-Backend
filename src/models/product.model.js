@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const product = new mongoose.Schema(
+const productSchema = new mongoose.Schema(
     {
         name:{
             type:String,
@@ -27,4 +27,4 @@ const product = new mongoose.Schema(
     }, {timestamps:true}
 )
 
-export const Product = mongoose.model("Product", product);
+export const Product = mongoose.model("Product", productSchema);

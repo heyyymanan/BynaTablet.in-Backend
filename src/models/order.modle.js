@@ -6,43 +6,42 @@ const OrderSchema = new mongoose.Schema({
     ref: "User", // Reference to the User model
     required: true
   },
+
   items: [
-            {
-                product: {
-                    type: mongoose.Schema.Types.ObjectId,
-                    ref: "Product", // Reference to the Product model
-                    required: true
-                },
-                quantity: {
-                    type: Number,
-                    required: true,
-                    min: 1
-                },
-                price: {
-                    type: Number,
-                    required: true
-                }
-            }
+    {
+      product: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Product", // Reference to the Product model
+        required: true
+      },
+      quantity: {
+        type: Number,
+        required: true,
+        min: 1
+      },
+      price: {
+        type: Number,
+        required: true
+      }
+    }
   ],
+
   totalPrice: {
     type: Number,
     required: true
   },
-  paymentMethod: {
-    type: String,
-    enum: ["COD", "Credit Card", "Debit Card", "UPI", "Net Banking"],
-    required: true
+
+  payment_details: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "PaymentDetails",
   },
-  paymentStatus: {
-    type: String,
-    enum: ["Pending", "Paid", "Failed"],
-    default: "Pending"
-  },
+
   orderStatus: {
     type: String,
     enum: ["Processing", "Shipped", "Delivered", "Cancelled"],
     default: "Processing"
   },
+
   shippingAddress: {
     fullName: String,
     address: String,
@@ -52,11 +51,18 @@ const OrderSchema = new mongoose.Schema({
     country: String,
     phone: String
   },
+
+  totalSavings: {
+    type: Number,
+    default: 0,
+    required: false
+  },
+
   placedAt: {
     type: Date,
     default: Date.now
   }
 }
-,{timestamps:true});
+  , { timestamps: true });
 
 export const Order = mongoose.model("Order", OrderSchema);
