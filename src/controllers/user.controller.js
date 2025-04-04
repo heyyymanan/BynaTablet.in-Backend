@@ -164,7 +164,7 @@ const logoutUser = asyncHandler(async(req, res) => {
     .json(new ApiResponse(200, {}, "User logged Out"))
 })
 
-const refreshAccessToken = asyncHandler(async (req, res) => {
+const refreshAccessTokenuser = asyncHandler(async (req, res) => {
 
     const incomingRefreshToken = req.cookies.refreshToken || req.body.refreshToken
 
@@ -307,4 +307,4 @@ const updateUserAvatar = asyncHandler(async(req, res) => {
 })
 
 
-export { registerUser,loginUser,logoutUser,refreshAccessToken,changeCurrentPassword,getCurrentUser,updateAccountDetails,updateUserAvatar }
+export { registerUser,loginUser,logoutUser,refreshAccessTokenuser,changeCurrentPassword,getCurrentUser,updateAccountDetails,updateUserAvatar }

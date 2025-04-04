@@ -2,6 +2,11 @@ import mongoose from "mongoose";
 
 const productSchema = new mongoose.Schema(
     {
+        p_id:{
+            type:String,
+            required:true,
+            unique:true
+        },
         name:{
             type:String,
             required:true
@@ -9,10 +14,6 @@ const productSchema = new mongoose.Schema(
         description:{
             type:String,
             required:true,
-        },
-        summary:{
-            type:String,
-            required:false
         },
         image:{
             type:String,
@@ -22,7 +23,24 @@ const productSchema = new mongoose.Schema(
             type: mongoose.Schema.Types.ObjectId,
             ref:"Cateogory",
             required:true
-        }
+        },
+        sku: {
+            type: String,
+            required: false,
+            unique: true
+        },
+        price: {
+            type: Number,
+            required: true
+        },
+        stock: {
+            type: Number,
+            required: false
+        },
+        sizes: { 
+            type: Array,
+            required: true 
+        },
 
     }, {timestamps:true}
 )

@@ -1,0 +1,104 @@
+import { Admin } from "../models/admin.model.js";
+import {asyncHandler} from "../utils/asyncHandler.js";
+import { ApiError } from "../utils/apiErrors.js";
+import ApiResponse from "../utils/apiResponse.js";
+
+
+// ✅ Register Admin or Employee
+export const registerAdmin = asyncHandler(async (req, res) => {
+  const { name, email, password, role } = req.body;
+
+  if (!name || !email || !password || !role) {
+    throw new ApiError(400, "All fields are required");
+  }
+
+  if (!["admin", "employee"].includes(role)) {
+    throw new ApiError(400, "Invalid role. Allowed roles: admin, employee");
+  }
+
+  const existingUser = await Admin.findOne({ email });
+  if (existingUser) {
+    throw new ApiError(409, "User with this email already exists");
+  }
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  const user = await Admin.create({
+    name,
+    email,
+    password: hashedPassword,
+    role,
+  });
+
+  return ApiResponse.success(res, 201, "Admin registered successfully", {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+  });
+});
+
+
+// Login
+export const loginAdmin = asyncHandler(async (req, res) => {
+    const { email, password } = req.body;
+
+    const user = await Admin.findOne({ email });
+    if (!user || !(await user.comparePassword(password))) {
+        throw new ApiError(401, "Invalid credentials");
+    }
+
+    const accessToken = user.generateAccessToken();
+    const refreshToken = user.generateRefreshToken();
+
+    user.refreshToken = refreshToken;
+    await user.save({ validateBeforeSave: false });
+
+    res.cookie("refreshToken", refreshToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "strict",
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    return ApiResponse.success(res, 200, "Login successful", { accessToken });
+});
+
+// Refresh Access Token
+export const refreshAccessTokenadmin = asyncHandler(async (req, res) => {
+    const token = req.cookies.refreshToken;
+    if (!token) throw new ApiError(401, "No refresh token provided");
+  
+    const user = await Admin.findOne({ refreshToken: token });
+    if (!user) throw new ApiError(403, "Invalid refresh token");
+  
+    try {
+      const decoded = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET);
+  
+      // Check if token belongs to this user
+      if (user._id.toString() !== decoded.id) {
+        throw new ApiError(403, "Token user mismatch");
+      }
+  
+      const newAccessToken = user.generateAccessToken();
+      return ApiResponse.success(res, 200, "Token refreshed", { accessToken: newAccessToken });
+    } catch (err) {
+      throw new ApiError(403, "Refresh token expired or invalid");
+    }
+  });
+  
+
+// Logout
+export const logoutAdmin = asyncHandler(async (req, res) => {
+    const token = req.cookies.refreshToken;
+    if (!token) return res.sendStatus(204);
+
+    const user = await Admin.findOne({ refreshToken: token });
+    if (user) {
+        user.refreshToken = null;
+        await user.save({ validateBeforeSave: false });
+    }
+
+    res.clearCookie("refreshToken");
+    return ApiResponse.success(res, 200, "Logged out");
+});
