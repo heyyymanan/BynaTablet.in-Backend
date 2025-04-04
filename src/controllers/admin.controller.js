@@ -2,15 +2,18 @@ import { Admin } from "../models/admin.model.js";
 import {asyncHandler} from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/apiErrors.js";
 import ApiResponse from "../utils/apiResponse.js";
+import bcrypt from "bcrypt";
+import jwt from "jsonwebtoken";
 
 
-// ✅ Register Admin or Employee
+// Register
+
 export const registerAdmin = asyncHandler(async (req, res) => {
   const { name, email, password, role } = req.body;
 
-  if (!name || !email || !password || !role) {
-    throw new ApiError(400, "All fields are required");
-  }
+  if ([ name,  password, email ].some(item => !item || item.trim() === "")) {
+    throw new ApiError(400, "All Fields Are Required");
+}
 
   if (!["admin", "employee"].includes(role)) {
     throw new ApiError(400, "Invalid role. Allowed roles: admin, employee");
@@ -21,12 +24,10 @@ export const registerAdmin = asyncHandler(async (req, res) => {
     throw new ApiError(409, "User with this email already exists");
   }
 
-  const hashedPassword = await bcrypt.hash(password, 10);
-
   const user = await Admin.create({
     name,
     email,
-    password: hashedPassword,
+    password,
     role,
   });
 
@@ -41,12 +42,24 @@ export const registerAdmin = asyncHandler(async (req, res) => {
 
 // Login
 export const loginAdmin = asyncHandler(async (req, res) => {
+
     const { email, password } = req.body;
 
+    
+
     const user = await Admin.findOne({ email });
-    if (!user || !(await user.comparePassword(password))) {
-        throw new ApiError(401, "Invalid credentials");
-    }
+
+    if (!user) {
+            throw new ApiError(404, "User does not exist")
+        }
+
+    
+
+    const isPasswordValid = await user.comparePassword(password);
+    
+       if (!isPasswordValid) {
+        throw new ApiError(401, "Invalid password")
+        }
 
     const accessToken = user.generateAccessToken();
     const refreshToken = user.generateRefreshToken();
@@ -90,7 +103,9 @@ export const refreshAccessTokenadmin = asyncHandler(async (req, res) => {
 
 // Logout
 export const logoutAdmin = asyncHandler(async (req, res) => {
+
     const token = req.cookies.refreshToken;
+    
     if (!token) return res.sendStatus(204);
 
     const user = await Admin.findOne({ refreshToken: token });

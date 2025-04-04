@@ -2,11 +2,7 @@ import mongoose from "mongoose";
 
 const productSchema = new mongoose.Schema(
     {
-        p_id:{
-            type:String,
-            required:true,
-            unique:true
-        },
+        
         name:{
             type:String,
             required:true
@@ -20,7 +16,7 @@ const productSchema = new mongoose.Schema(
             required:true
         },
         category:{
-            type: mongoose.Schema.Types.ObjectId,
+            type: String,
             ref:"Cateogory",
             required:true
         },
@@ -38,7 +34,7 @@ const productSchema = new mongoose.Schema(
             required: false
         },
         sizes: { 
-            type: Array,
+            type: [String],
             required: true 
         },
 

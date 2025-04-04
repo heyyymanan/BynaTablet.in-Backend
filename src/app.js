@@ -15,8 +15,27 @@ app.use(express.urlencoded({ extended: true }));
 app.use(express.static("public"));
 
 
+// userRoutes
 import userRouter from './routes/user.routes.js'
 
 app.use("/api/v1/users", userRouter)
+
+
+// adminRoutes
+import adminRouter from './routes/admin.routes.js'
+
+app.use("/api/v1/admin", adminRouter)
+
+
+
+
+
+
+
+
+
+
+
+
 
 export  {app} ;

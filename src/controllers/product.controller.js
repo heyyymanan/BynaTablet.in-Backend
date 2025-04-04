@@ -9,11 +9,22 @@ import ApiResponse from "../utils/apiResponse.js"
 const createProduct = asyncHandler(async (req, res) => {
     const { sku, name, description, category, price, stock, sizes } = req.body
 
+    console.log(req.body, "req body")
+
     if ([sku, name, description, category].some(item => !item || item.trim() === "") ||
         [price, stock].some(item => item === undefined || item === null) ||
         !sizes || sizes.length === 0) {
         throw new ApiError(400, "All Fields Are Required")
     }
+
+    if(Array.isArray(req.body.sizes)){
+
+        const sizes = Array.isArray(req.body.sizes)
+        ? req.body.sizes
+        : [req.body.sizes];
+
+    }
+        
 
     let imageLocalPath;
     if (req.files && Array.isArray(req.files.image) && req.files.image.length > 0) {

@@ -1,18 +1,20 @@
 class ApiResponse {
-    constructor(
+    static success(res, statusCode = 200, message = "Success", data = {}) {
+        return res.status(statusCode).json({
+            success: true,
+            statusCode,
+            message,
+            data,
+        });
+    }
 
-        statusCode,
-        data,
-        message = 'Success'
-
-    ) {
-         //overriding with supper
-        this.statusCode = statusCode
-        this.data = data
-        this.message = message
-        this.success = statusCode < 400
-       
-
+    static error(res, statusCode = 500, message = "Something went wrong", errors = {}) {
+        return res.status(statusCode).json({
+            success: false,
+            statusCode,
+            message,
+            errors,
+        });
     }
 }
 
