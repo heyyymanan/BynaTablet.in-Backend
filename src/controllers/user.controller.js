@@ -91,11 +91,11 @@ const loginUser = asyncHandler(async (req, res) =>{
     //access and referesh token
     //send cookie
 
-    const {email, password} = req.body
+    const {email, password,phone_number} = req.body
     // console.log(email);
 
-    if (!phone_number || !email) {
-        throw new ApiError(400, "phone number or email is required")
+    if (!phone_number && !email) {
+        throw new ApiResponse(200, "phone number or email is required")
     }
 
     const user = await User.findOne({

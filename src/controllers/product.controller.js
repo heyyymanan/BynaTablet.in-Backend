@@ -77,7 +77,7 @@ const updateProductDetails = asyncHandler(async (req, res) => {
             $set: {
                 name,
                 description,
-                ...(image && { image: image?.url }),
+                image: image?.url,
                 category,
                 price,
                 stock,
