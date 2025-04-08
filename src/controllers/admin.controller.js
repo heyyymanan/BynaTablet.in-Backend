@@ -72,7 +72,7 @@ export const loginAdmin = asyncHandler(async (req, res) => {
   
   // send cookies
   res.cookie("accessToken",accessToken,{
-      httpOnly:true,..
+      httpOnly:true,
       secure: false,
       sameSite:"none",
       maxAge:  24 * 60 * 60 * 1000 // 1d
