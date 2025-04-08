@@ -5,7 +5,7 @@ import cors from "cors"
 const app = express(    );
 
 app.use(cors({
-    origin: 'https://api.bynatablet.in', // frontend domain
+    origin: 'https://bynatablet.in', // frontend domain
     credentials: true // allow cookies
   }));
 
