@@ -1,44 +1,99 @@
-import mongoose from "mongoose";
+import mongoose from 'mongoose';
 
 const productSchema = new mongoose.Schema(
     {
-        
-        name:{
-            type:String,
-            required:true
-        },
-        description:{
-            type:String,
-            required:true,
-        },
-        image:{
-            type:String,
-            required:true
-        },
-        category:{
+        name: {
             type: String,
-            ref:"Cateogory",
-            required:true
-        },
-        sku: {
-            type: String,
-            required: false,
-            unique: true
-        },
-        price: {
-            type: Number,
             required: true
         },
-        stock: {
+
+        description: {
+            type: String,
+            required: true
+        },
+
+        images: {
+            type: [String], // Array of image URLs
+            required: true
+        },
+
+        remedy_for: {
+            type: [String], // e.g. ["acne", "dandruff"]
+            required: true
+        },
+
+        category: {
+            type: String, // e.g. "hair", "skin", "body"
+            required: true
+        },
+
+        variants: [
+            {
+                sku: {
+                    type: String,
+                    required: true,
+                    unique: true
+                },
+                size: {
+                    type: String, // e.g. "100ml", "Large"
+                    required: true
+                },
+                price: {
+                    type: Number,
+                    required: true
+                },
+                stock: {
+                    type: Number,
+                    default: 0
+                },
+                discount: {
+                    type: Number,
+                    default: 0 // percentage
+                },
+            }
+        ],
+
+        mainPageSection: {
+            type: String,
+            enum: ['featured', 'bestSeller', 'newArrival'],
+            default: 'featured'
+        },
+
+        isAvailable: {
+            type: Boolean,
+            default: true
+        },
+
+        isShowing: {
+            type: Boolean,
+            default: true
+        },
+
+        rating: {
             type: Number,
-            required: false
-        },
-        sizes: { 
-            type: [String],
-            required: true 
+            default: 0
         },
 
-    }, {timestamps:true}
-)
+        reviews: [
+            {
+                userId: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: 'User'
+                },
+                comment: String,
+                rating: {
+                    type: Number,
+                    min: 1,
+                    max: 5
+                },
+                createdAt: {
+                    type: Date,
+                    default: Date.now
+                }
+            }
+        ]
+    },
+    { timestamps: true }
+);
 
-export const Product = mongoose.model("Product", productSchema);
+export const Product = mongoose.model('Product', productSchema);
