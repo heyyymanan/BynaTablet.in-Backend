@@ -88,7 +88,7 @@ export const loginAdmin = asyncHandler(async (req, res) => {
   
   // send success with adminUser data
   ApiResponse.success(res, 200, "Login successful", {
-    "accessToken":accessToken,
+    // "accessToken":accessToken,
     "user":loggedInUser,
   });
 });
