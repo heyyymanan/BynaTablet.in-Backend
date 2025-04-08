@@ -6,7 +6,8 @@ const app = express(    );
 
 const allowedOrigins = [
   'https://admins.bynatablet.in',
-  'https://bynatablet.in'
+  'https://bynatablet.in',
+  'http://localhost:3000'
 ];
 
 app.use(cors({
