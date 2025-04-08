@@ -4,10 +4,21 @@ import cors from "cors"
 
 const app = express(    );
 
+const allowedOrigins = [
+  'https://admins.bynatablet.in',
+  'https://bynatablet.in'
+];
+
 app.use(cors({
-    origin: 'https://bynatablet.in', // frontend domain
-    credentials: true // allow cookies
-  }));
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
+  credentials: true // if using cookies
+}));
 
 app.use(cookieParser());
 
