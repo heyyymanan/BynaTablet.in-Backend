@@ -78,6 +78,7 @@ export const loginAdmin = asyncHandler(async (req, res) => {
     httpOnly: true,
     sameSite: isInDevelopment ? false : "none",
     secure: isInDevelopment ? false : true,
+    domain: ".bynatablet.in",
     maxAge: 24 * 60 * 60 * 1000 // 1d
   }
   )
@@ -85,6 +86,7 @@ export const loginAdmin = asyncHandler(async (req, res) => {
     httpOnly: true,
     sameSite: isInDevelopment ? false : "none",
     secure: isInDevelopment ? false : true,
+    domain: ".bynatablet.in",
     maxAge: 7 * 24 * 60 * 60 * 1000 // 7d
   }
   )
