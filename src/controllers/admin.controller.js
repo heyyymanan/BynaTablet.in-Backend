@@ -78,7 +78,7 @@ export const loginAdmin = asyncHandler(async (req, res) => {
     httpOnly: true,
     sameSite: isInDevelopment ? false : "none",
     secure: isInDevelopment ? false : true,
-    domain: process.env.NODE_ENV === 'development' ? 'localhost' : 'admins.bynatablet.in',
+    domain: process.env.NODE_ENV === 'development' ? 'localhost' : '.bynatablet.in',
     maxAge: 24 * 60 * 60 * 1000 // 1d
   }
   )
