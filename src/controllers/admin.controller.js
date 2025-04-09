@@ -74,29 +74,21 @@ export const loginAdmin = asyncHandler(async (req, res) => {
   
 
   // send cookies
-  res.cookie("accessToken", accessToken, {
-    httpOnly: true,
-    sameSite: isInDevelopment ? false : "none",
-    secure: isInDevelopment ? false : true,
-    // domain: process.env.NODE_ENV === 'development' ? 'localhost' : 'admins.bynatablet.in',
-    domain: ".bynatablet.in",
-    maxAge: 24 * 60 * 60 * 1000 // 1d
-  }
-  )
-  res.cookie("refreshToken", refreshToken, {
-    httpOnly: true,
-    sameSite: isInDevelopment ? false : "none",
-    secure: isInDevelopment ? false : true,
-    domain: ".bynatablet.in",
-    maxAge: 7 * 24 * 60 * 60 * 1000 // 7d
-  }
-  )
+  res
+      .cookie("refreshToken", refreshToken, {
+        httpOnly: true,
+        secure: true,
+        sameSite: "Strict",
+        maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+      })
+      .status(200)
+      .json({ accessToken, loggedInUser });
 
-  // send success with adminUser data
-  ApiResponse.success(res, 200, "Login successful", {
-    // "accessToken":accessToken,
-    "user": loggedInUser,
-  });
+  // // send success with adminUser data
+  // ApiResponse.success(res, 200, "Login successful", {
+  //   // "accessToken":accessToken,
+  //   "user": loggedInUser,
+  // });
 });
 
 // Refresh Access Token
