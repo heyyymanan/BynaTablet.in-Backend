@@ -68,7 +68,7 @@ export const loginAdmin = asyncHandler(async (req, res) => {
   user.refreshToken = refreshToken;
   await user.save({ validateBeforeSave: false });
 
-  const loggedInUser = await Admin.findById(user._id).select("-password -refreshToken")
+  const loggedInUser = await Admin.findById(user._id).selectedExclusively("name")
 
   const isInDevelopment = process.env.NODE_ENV === "development";
   
