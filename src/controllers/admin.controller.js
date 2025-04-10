@@ -132,17 +132,12 @@ export const logoutAdmin = asyncHandler(async (req, res) => {
     await user.save({ validateBeforeSave: false });
   }
 
-  // Clear cookie properly
-  res.clearCookie("accessToken", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "none",
-  });
+ 
 
   res.clearCookie("refreshToken", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "none",
+    secure: true,
+    sameSite: "strict",
   });
 
 
