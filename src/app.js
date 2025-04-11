@@ -7,7 +7,9 @@ const app = express(    );
 const allowedOrigins = [
   'https://admins.bynatablet.in',
   'https://bynatablet.in',
-  'https://localhost:3001'
+  'https://localhost:3001',
+  'http://localhost:3001',
+  'http://localhost:3000',
 ];
 
 app.use(cors({
@@ -38,7 +40,7 @@ app.use("/api/v1/users", userRouter)
 
 // adminRoutes
 import adminRouter from './routes/admin.routes.js'
-import { verifyadminJWT } from "./middlewares/adminauth.middleware.js";
+
 
 app.use("/api/v1/admin", adminRouter)
 
