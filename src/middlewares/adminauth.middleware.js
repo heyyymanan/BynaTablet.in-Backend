@@ -7,6 +7,7 @@ import { json } from "express";
 // Verify access token
 
 export const verifyadminJWT = (req, res, next) => {
+
   const authHeader = req.headers.authorization || req.headers.Authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -17,7 +18,7 @@ export const verifyadminJWT = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-
+    
     // Attach user to req object for downstream middlewares
     req.user = decoded;
     next();

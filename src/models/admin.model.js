@@ -35,7 +35,7 @@ adminSchema.methods.generateAccessToken = function () {
     return jwt.sign(
         { id: this._id, role: this.role, email: this.email },
         process.env.ACCESS_TOKEN_SECRET,
-        { expiresIn: "15m" }
+        { expiresIn: "1d" }
     );
 };
 
