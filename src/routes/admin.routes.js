@@ -21,7 +21,9 @@ router.post("/login",upload.none(), loginAdmin);
 router.post("/logout",upload.none(), logoutAdmin);
 router.post("/refresh-token", refreshAccessTokenadmin);
 
-router.post("/create-product",upload.fields([{ name: "image", maxCount: 1 }]), authorizeRoles("admin"), createProduct);
+router.post("/create-product",upload.array("image"),verifyadminJWT, authorizeRoles("admin"), createProduct);
+
+
 router.post("/update-product",upload.fields([{ name: "image", maxCount: 1 }]), authorizeRoles("admin"), updateProductDetails);
 
 

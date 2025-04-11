@@ -6,49 +6,114 @@ import ApiResponse from "../utils/apiResponse.js"
 
 
 
+
 const createProduct = asyncHandler(async (req, res) => {
-    const { name, description, category, remedy_for, mainPageSection, isAvailable, isShowing, variants } = req.body;
+  if (!req.body.product_details || !req.body.user) {
+    throw new ApiError(400, "Missing required product or user data");
+  }
 
-    if (!name || !category || !remedy_for || !Array.isArray(variants) || variants.length === 0) {
-        throw new ApiError(400, "All required fields must be provided");
+  let productDetails;
+  let user;
+  try {
+    productDetails = JSON.parse(req.body.product_details);
+    user = JSON.parse(req.body.user);
+  } catch (err) {
+    throw new ApiError(400, "Invalid JSON in request body");
+  }
+
+  const {
+    name,
+    description,
+    remedy_for,
+    mainPageSection,
+    isAvailable,
+    isShowing,
+    type,
+    variants,
+  } = productDetails;
+
+  // 🌩️ Upload all images to Cloudinary and store URLs
+  const uploadedImageUrls = [];
+
+  for (const file of req.files) {
+    const cloudinaryUrl = await uploadOnCloudinary(file.path);
+    if (cloudinaryUrl) {
+      uploadedImageUrls.push(cloudinaryUrl.url);
     }
+  }
+  console.log(uploadedImageUrls)
 
-    let imageLocalPaths = [];
-    if (req.files && Array.isArray(req.files.images)) {
-        imageLocalPaths = req.files.images.map(file => file.path);
-    }
+  // 🧠 Save to DB
+  const newProduct = await Product.create({
+    name,
+    description,
+    remedy_for,
+    mainPageSection,
+    isAvailable,
+    isShowing,
+    type,
+    variants,
+    images: uploadedImageUrls,
+    createdBy: user.id,
+  });
 
-    if (imageLocalPaths.length === 0) {
-        throw new ApiError(400, "At least one product image is required.");
-    }
-
-    // Upload all images to Cloudinary
-    const uploadPromises = imageLocalPaths.map(path => uploadOnCloudinary(path));
-    const uploadedImages = await Promise.all(uploadPromises);
-    const imageUrls = uploadedImages.map(img => img?.url || "");
-
-    // Check SKU uniqueness for each variant
-    for (const variant of variants) {
-        const existingVariant = await Product.findOne({ "variants.sku": variant.sku });
-        if (existingVariant) {
-            throw new ApiError(409, `Product with SKU ${variant.sku} already exists.`);
-        }
-    }
-
-    const product = await Product.create({
-        name,
-        description,
-        category,
-        remedy_for,
-        mainPageSection,
-        isAvailable,
-        isShowing,
-        images: imageUrls,
-        variants
-    });
-
-    return ApiResponse.success(res, 201, "Product Created Successfully", product);
+  res.status(201).json({
+    success: true,
+    message: "Product created successfully",
+    data: newProduct,
+  });
 });
+
+  
+
+
+
+// const createProduct = asyncHandler(async (req, res) => {
+//     const { files } = req;
+  
+//     if (!req.body.product_details || !req.body.user) {
+//       throw new ApiError(400, "Missing required product or user data");
+//     }
+  
+//     let productDetails;
+//     let user;
+  
+//     try {
+//       productDetails = JSON.parse(req.body.product_details);
+//       user = JSON.parse(req.body.user);
+//     } catch (err) {
+//       throw new ApiError(400, "Invalid JSON in request body");
+//     }
+
+//     const images = files?.image?.map((file) => file.path) || [];
+
+//     // Upload all images to Cloudinary
+//     const uploadPromises = imageLocalPaths.map(path => uploadOnCloudinary(path));
+//     const uploadedImages = await Promise.all(uploadPromises);
+//     const imageUrls = uploadedImages.map(img => img?.url || "");
+
+//     // Check SKU uniqueness for each variant
+//     for (const variant of variants) {
+//         const existingVariant = await Product.findOne({ "variants.sku": variant.sku });
+//         if (existingVariant) {
+//             throw new ApiError(409, `Product with SKU ${variant.sku} already exists.`);
+//         }
+//     }
+
+//     const product = await Product.create({
+//         name,
+//         description,
+//         category,
+//         remedy_for,
+//         mainPageSection,
+//         isAvailable,
+//         isShowing,
+//         images: imageUrls,
+//         variants
+//     });
+
+//     return ApiResponse.success(res, 201, "Product Created Successfully", product);
+// });
 
   
 

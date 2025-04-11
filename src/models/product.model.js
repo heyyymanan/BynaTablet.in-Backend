@@ -24,7 +24,7 @@ const productSchema = new mongoose.Schema(
 
         category: {
             type: String, // e.g. "hair", "skin", "body"
-            required: true
+            required: false
         },
 
         variants: [

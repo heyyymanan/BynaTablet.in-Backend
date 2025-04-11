@@ -40,7 +40,7 @@ app.use("/api/v1/users", userRouter)
 import adminRouter from './routes/admin.routes.js'
 import { verifyadminJWT } from "./middlewares/adminauth.middleware.js";
 
-app.use("/api/v1/admin", adminRouter,verifyadminJWT)
+app.use("/api/v1/admin", adminRouter)
 
 
 
