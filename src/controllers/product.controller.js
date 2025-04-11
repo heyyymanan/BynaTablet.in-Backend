@@ -8,15 +8,17 @@ import ApiResponse from "../utils/apiResponse.js"
 
 
 const createProduct = asyncHandler(async (req, res) => {
-  if (!req.body.product_details || !req.body.user) {
+  if (!req.body.product_details) {
     throw new ApiError(400, "Missing required product or user data");
   }
 
   let productDetails;
-  let user;
+  
   try {
+
     productDetails = JSON.parse(req.body.product_details);
-    user = JSON.parse(req.body.user);
+    
+
   } catch (err) {
     throw new ApiError(400, "Invalid JSON in request body");
   }
@@ -32,7 +34,7 @@ const createProduct = asyncHandler(async (req, res) => {
     variants,
   } = productDetails;
 
-  // 🌩️ Upload all images to Cloudinary and store URLs
+  
   const uploadedImageUrls = [];
 
   for (const file of req.files) {
@@ -41,9 +43,14 @@ const createProduct = asyncHandler(async (req, res) => {
       uploadedImageUrls.push(cloudinaryUrl.url);
     }
   }
-  console.log(uploadedImageUrls)
-
-  // 🧠 Save to DB
+  
+  for (const variant of variants) {
+            const existingVariant = await Product.findOne({ "variants.sku": variant.sku });
+            if (existingVariant) {
+                throw new ApiResponse.error(409, `Product with SKU ${variant.sku} already exists.`);
+            }
+        }
+  
   const newProduct = await Product.create({
     name,
     description,
@@ -54,7 +61,7 @@ const createProduct = asyncHandler(async (req, res) => {
     type,
     variants,
     images: uploadedImageUrls,
-    createdBy: user.id,
+    
   });
 
   res.status(201).json({

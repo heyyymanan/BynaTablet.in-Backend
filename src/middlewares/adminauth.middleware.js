@@ -33,7 +33,7 @@ export const authorizeRoles = (...allowedRoles) => {
   return (req, res, next) => {
     const user = req.user; // ✅ comes from JWT middleware
 
-    console.log("User from authorize middleware:", user);
+    
 
     if (!user || !allowedRoles.includes(user.role)) {
       throw new ApiError(403, "You do not have permission to access this resource");
