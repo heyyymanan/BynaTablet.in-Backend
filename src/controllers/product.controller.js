@@ -7,51 +7,50 @@ import ApiResponse from "../utils/apiResponse.js"
 
 
 const createProduct = asyncHandler(async (req, res) => {
-    const { sku, name, description, category, price, stock, sizes } = req.body
+    const { name, description, category, remedy_for, mainPageSection, isAvailable, isShowing, variants } = req.body;
 
-    console.log(req.body, "req body")
-
-    if ([sku, name, description, category].some(item => !item || item.trim() === "") ||
-        [price, stock].some(item => item === undefined || item === null) ||
-        !sizes || sizes.length === 0) {
-        throw new ApiError(400, "All Fields Are Required")
+    if (!name || !category || !remedy_for || !Array.isArray(variants) || variants.length === 0) {
+        throw new ApiError(400, "All required fields must be provided");
     }
 
-    if(Array.isArray(req.body.sizes)){
-
-        const sizes = Array.isArray(req.body.sizes)
-        ? req.body.sizes
-        : [req.body.sizes];
-
-    }
-        
-
-    let imageLocalPath;
-    if (req.files && Array.isArray(req.files.image) && req.files.image.length > 0) {
-        imageLocalPath = req.files.image[0].path
+    let imageLocalPaths = [];
+    if (req.files && Array.isArray(req.files.images)) {
+        imageLocalPaths = req.files.images.map(file => file.path);
     }
 
-    const productExist = await Product.findOne({ sku });
-
-    if (productExist) {
-        throw new ApiError(409, "A product with this SKU already exists.");
+    if (imageLocalPaths.length === 0) {
+        throw new ApiError(400, "At least one product image is required.");
     }
 
-    const image = await uploadOnCloudinary(imageLocalPath);
+    // Upload all images to Cloudinary
+    const uploadPromises = imageLocalPaths.map(path => uploadOnCloudinary(path));
+    const uploadedImages = await Promise.all(uploadPromises);
+    const imageUrls = uploadedImages.map(img => img?.url || "");
+
+    // Check SKU uniqueness for each variant
+    for (const variant of variants) {
+        const existingVariant = await Product.findOne({ "variants.sku": variant.sku });
+        if (existingVariant) {
+            throw new ApiError(409, `Product with SKU ${variant.sku} already exists.`);
+        }
+    }
 
     const product = await Product.create({
-        sku: sku,
-        name: name,
-        description: description,
-        image: image?.url || "",
-        category: category,
-        price: price,
-        stock: stock,
-        sizes: sizes,
-    })
+        name,
+        description,
+        category,
+        remedy_for,
+        mainPageSection,
+        isAvailable,
+        isShowing,
+        images: imageUrls,
+        variants
+    });
 
-    return ApiResponse.success(res, 201, "Product Created Successfully", product)
-})
+    return ApiResponse.success(res, 201, "Product Created Successfully", product);
+});
+
+  
 
 const updateProductDetails = asyncHandler(async (req, res) => {
     const { sku, name, description, category, price, stock, sizes } = req.body
