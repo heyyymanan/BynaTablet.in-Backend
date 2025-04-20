@@ -20,7 +20,7 @@ const showProduct = asyncHandler(async (req, res) => {
     const products = await Product.find(filter)
       .limit(parseInt(limit) || 20)
       .sort({ createdAt: -1 })
-      .select("-mainPageSection -isAvailable -isShowing -variants.length -variants.breadth -variants.height -variants.weight -createdAt -updatedAt -__v");
+      .select("-mainPageSection -isAvailable -isShowing -variants.length -variants.breadth -variants.height -variants.weight -createdAt -updatedAt");
 
 
     

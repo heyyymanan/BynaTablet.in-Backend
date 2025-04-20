@@ -117,4 +117,13 @@ const productSchema = new mongoose.Schema(
     { timestamps: true }
 );
 
+productSchema.set('toJSON', {
+    versionKey: false,
+    transform: (doc, ret) => {
+      ret._id = ret._id.toString();
+      delete ret.__v;
+      return ret;
+    }
+  });
+
 export const Product = mongoose.model('Product', productSchema);
