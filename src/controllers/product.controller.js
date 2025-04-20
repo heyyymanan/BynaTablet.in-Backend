@@ -5,7 +5,40 @@ import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import ApiResponse from "../utils/apiResponse.js"
 
 
+const showProduct = asyncHandler(async (req, res) => {
 
+  try {
+    const { tag, limit } = req.query;
+    console.log(tag, limit)
+
+    const filter = {};
+
+    if (tag) {
+      filter.mainPageSection = tag;
+    }
+
+    const products = await Product.find(filter)
+      .limit(parseInt(limit) || 20)
+      .sort({ createdAt: -1 })
+      .select("-mainPageSection -isAvailable -isShowing -variants.length -variants.breadth -variants.height -variants.weight -createdAt -updatedAt -__v");
+
+
+    
+
+    res.status(200).json({
+      success: true,
+      products
+    });
+  } catch (error) {
+    console.error("[Product Fetch Error]", error);
+    res.status(500).json({
+      success: false,
+      message: "Failed to fetch products.",
+      error: error.message
+    });
+  }
+
+});
 
 const createProduct = asyncHandler(async (req, res) => {
   if (!req.body.product_details) {
@@ -13,11 +46,11 @@ const createProduct = asyncHandler(async (req, res) => {
   }
 
   let productDetails;
-  
+
   try {
 
     productDetails = JSON.parse(req.body.product_details);
-    
+
 
   } catch (err) {
     throw new ApiError(400, "Invalid JSON in request body");
@@ -33,9 +66,9 @@ const createProduct = asyncHandler(async (req, res) => {
     isShowing,
     type,
     variants,
-  } = productDetails;
+  } = productDetails; // Destructuring
 
-  
+
   const uploadedImageUrls = [];
 
   for (const file of req.files) {
@@ -44,14 +77,14 @@ const createProduct = asyncHandler(async (req, res) => {
       uploadedImageUrls.push(cloudinaryUrl.url);
     }
   }
-  
+
   for (const variant of variants) {
-            const existingVariant = await Product.findOne({ "variants.sku": variant.sku });
-            if (existingVariant) {
-                throw new ApiResponse.error(409, `Product with SKU ${variant.sku} already exists.`);
-            }
-        }
-  
+    const existingVariant = await Product.findOne({ "variants.sku": variant.sku });
+    if (existingVariant) {
+      throw new ApiResponse.error(409, `Product with SKU ${variant.sku} already exists.`);
+    }
+  }
+
   const newProduct = await Product.create({
     name,
     company,
@@ -63,7 +96,7 @@ const createProduct = asyncHandler(async (req, res) => {
     type,
     variants,
     images: uploadedImageUrls,
-    
+
   });
 
   res.status(201).json({
@@ -72,100 +105,52 @@ const createProduct = asyncHandler(async (req, res) => {
   });
 });
 
-  
 
 
 
-// const createProduct = asyncHandler(async (req, res) => {
-//     const { files } = req;
-  
-//     if (!req.body.product_details || !req.body.user) {
-//       throw new ApiError(400, "Missing required product or user data");
-//     }
-  
-//     let productDetails;
-//     let user;
-  
-//     try {
-//       productDetails = JSON.parse(req.body.product_details);
-//       user = JSON.parse(req.body.user);
-//     } catch (err) {
-//       throw new ApiError(400, "Invalid JSON in request body");
-//     }
 
-//     const images = files?.image?.map((file) => file.path) || [];
-
-//     // Upload all images to Cloudinary
-//     const uploadPromises = imageLocalPaths.map(path => uploadOnCloudinary(path));
-//     const uploadedImages = await Promise.all(uploadPromises);
-//     const imageUrls = uploadedImages.map(img => img?.url || "");
-
-//     // Check SKU uniqueness for each variant
-//     for (const variant of variants) {
-//         const existingVariant = await Product.findOne({ "variants.sku": variant.sku });
-//         if (existingVariant) {
-//             throw new ApiError(409, `Product with SKU ${variant.sku} already exists.`);
-//         }
-//     }
-
-//     const product = await Product.create({
-//         name,
-//         description,
-//         category,
-//         remedy_for,
-//         mainPageSection,
-//         isAvailable,
-//         isShowing,
-//         images: imageUrls,
-//         variants
-//     });
-
-//     return ApiResponse.success(res, 201, "Product Created Successfully", product);
-// });
-
-  
 
 const updateProductDetails = asyncHandler(async (req, res) => {
-    const { sku, name, description, category, price, stock, sizes } = req.body
+  const { sku, name, description, category, price, stock, sizes } = req.body
 
-    // Validate inputs
-    if ([sku, name, description, category].some(item => !item || item.trim() === "") ||
-        [price, stock].some(item => item === undefined || item === null) ||
-        !sizes || sizes.length === 0) {
-        throw new ApiError(400, "All Fields Are Required")
-    }
+  // Validate inputs
+  if ([sku, name, description, category].some(item => !item || item.trim() === "") ||
+    [price, stock].some(item => item === undefined || item === null) ||
+    !sizes || sizes.length === 0) {
+    throw new ApiError(400, "All Fields Are Required")
+  }
 
-    // Check for uploaded image
-    let imageLocalPath;
-    if (req.files && Array.isArray(req.files.image) && req.files.image.length > 0) {
-        imageLocalPath = req.files.image[0].path
-    }
+  // Check for uploaded image
+  let imageLocalPath;
+  if (req.files && Array.isArray(req.files.image) && req.files.image.length > 0) {
+    imageLocalPath = req.files.image[0].path
+  }
 
-    const image = imageLocalPath ? await uploadOnCloudinary(imageLocalPath) : null
+  const image = imageLocalPath ? await uploadOnCloudinary(imageLocalPath) : null
 
-    const updatedProduct = await Product.findOneAndUpdate(
-        { sku: sku },
-        {
-            $set: {
-                name,
-                description,
-                image: image?.url,
-                category,
-                price,
-                stock,
-                sizes,
-            }
-        },
-        { new: true }
-    );
+  const updatedProduct = await Product.findOneAndUpdate(
+    { sku: sku },
+    {
+      $set: {
+        name,
+        description,
+        image: image?.url,
+        category,
+        price,
+        stock,
+        sizes,
+      }
+    },
+    { new: true }
+  );
 
-    if (!updatedProduct) {
-        throw new ApiError(404, "Product Not Found");
-    }
+  if (!updatedProduct) {
+    throw new ApiError(404, "Product Not Found");
+  }
 
-    return ApiResponse.success(res, 200, "Product Updated Successfully", updatedProduct);
+  return ApiResponse.success(res, 200, "Product Updated Successfully", updatedProduct);
 });
 
 
 
-export { createProduct, updateProductDetails }
+export { showProduct, createProduct, updateProductDetails }

@@ -31,6 +31,11 @@ app.use(express.urlencoded({ extended: true }));
 
 app.use(express.static("public"));
 
+// genralRoutes
+import generalRouter from './routes/general.routes.js'
+
+
+app.use("/api/v1/general", generalRouter)
 
 // userRoutes
 import userRouter from './routes/user.routes.js'
@@ -43,6 +48,7 @@ import adminRouter from './routes/admin.routes.js'
 
 
 app.use("/api/v1/admin", adminRouter)
+
 
 
 

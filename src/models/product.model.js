@@ -39,6 +39,22 @@ const productSchema = new mongoose.Schema(
                     required: true,
                     unique: true
                 },
+                length: {
+                    type: String, 
+                    required: true
+                },
+                breadth: {
+                    type: String, 
+                    required: true
+                },
+                height: {
+                    type: String, 
+                    required: true
+                },
+                weight: {
+                    type: String, 
+                    required: true
+                },
                 size: {
                     type: String, // e.g. "100ml", "Large"
                     required: true

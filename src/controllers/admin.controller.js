@@ -70,7 +70,7 @@ export const loginAdmin = asyncHandler(async (req, res) => {
 
   const loggedInUser = await Admin.findById(user._id).select("name role -_id")
 
-  const isInDevelopment = process.env.NODE_ENV === "development";
+  
 
 
   // send cookies
