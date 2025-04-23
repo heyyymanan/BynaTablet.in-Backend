@@ -5,7 +5,42 @@ import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import ApiResponse from "../utils/apiResponse.js"
 
 
-const showProduct = asyncHandler(async (req, res) => {
+const showProductPage = asyncHandler(async (req, res) => {
+
+
+  const { sku } = req.params;
+
+  try {
+    // Find product by searching for SKU within variants
+    const product = await Product.findOne({
+      'variants.sku': sku
+    });
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    // Find the variant with the matching SKU
+    const variant = product.variants.find(v => v.sku === sku);
+
+    if (!variant) {
+      return res.status(404).json({ message: 'Variant not found' });
+    }
+
+    // Respond with product and variant details
+    res.status(200).json({
+      ...product.toObject(),
+      variant
+    });
+  } catch (error) {
+    console.error('Error fetching product by SKU:', error);
+    return res.status(500).json({ message: 'Internal server error' });
+  }
+  
+});
+
+
+const showProductAtHome = asyncHandler(async (req, res) => {
 
   try {
     const { tag, limit } = req.query;
@@ -153,4 +188,4 @@ const updateProductDetails = asyncHandler(async (req, res) => {
 
 
 
-export { showProduct, createProduct, updateProductDetails }
+export { showProductAtHome,showProductPage, createProduct, updateProductDetails }
