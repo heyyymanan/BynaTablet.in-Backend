@@ -44,7 +44,7 @@ const showProductAtHome = asyncHandler(async (req, res) => {
 
   try {
     const { tag, limit } = req.query;
-    console.log(tag, limit)
+    
 
     const filter = {};
 
