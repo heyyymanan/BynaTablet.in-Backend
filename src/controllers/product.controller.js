@@ -4,38 +4,85 @@ import { Product } from "../models/product.model.js"
 import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import ApiResponse from "../utils/apiResponse.js"
 
+const shopAllProducts = asyncHandler(async (req, res) => {
+  try {
+    // Pagination
+    const page = parseInt(req.query.page) || 1; // current page
+    const limit = parseInt(req.query.limit) || 8; // products per page
+    const skip = (page - 1) * limit;
+
+    // Filter Options
+    const { remedy_for, price } = req.query;
+
+    // Build query object based on filters
+    let query = { isAvailable: true, isShowing: true };
+
+    if (remedy_for) {
+      query.remedy_for = { $in: remedy_for.split(',') }; // Filter by remedy_for (e.g., ["acne", "dandruff"])
+    }
+
+    // Price Sorting
+    let priceSort = {};
+    if (price === "low") {
+      priceSort = { "variants.price": 1 }; // Low to High
+    } else if (price === "high") {
+      priceSort = { "variants.price": -1 }; // High to Low
+    }
+
+    // Fetch products with filters and pagination
+    const [products, totalCount] = await Promise.all([
+      Product.find(query)
+        .skip(skip)
+        .limit(limit)
+        .sort(priceSort), // Apply price sorting if specified
+      Product.countDocuments(query), // Count total products with filters applied
+    ]);
+
+    // Respond with products and total count
+    res.json({ products, totalCount });
+  } catch (err) {
+    console.error("Error fetching shop-all products:", err);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
 
 const showProductPage = asyncHandler(async (req, res) => {
-
 
   const { sku } = req.params;
 
   try {
-    // Find product by searching for SKU within variants
+    // Filter the product itself (availability and visibility)
+    const filter = { isAvailable: true, isShowing: true };
+  
+    // Find the product that matches the SKU and product-level filters
     const product = await Product.findOne({
-      'variants.sku': sku
+      'variants.sku': sku,
+      ...filter
     });
-
+  
     if (!product) {
-      return res.status(404).json({ message: 'Product not found' });
+      return res.status(404).json({ message: 'Product not found or not available/showing' });
     }
-
-    // Find the variant with the matching SKU
+  
+    // Find the variant with the matching SKU (no filter needed since variants don't have isAvailable/isShowing)
     const variant = product.variants.find(v => v.sku === sku);
-
+  
     if (!variant) {
       return res.status(404).json({ message: 'Variant not found' });
     }
-
-    // Respond with product and variant details
+  
     res.status(200).json({
       ...product.toObject(),
       variant
     });
+  
   } catch (error) {
     console.error('Error fetching product by SKU:', error);
-    return res.status(500).json({ message: 'Internal server error' });
+    res.status(500).json({ message: 'Internal server error' });
   }
+  
+
   
 });
 
@@ -46,7 +93,7 @@ const showProductAtHome = asyncHandler(async (req, res) => {
     const { tag, limit } = req.query;
     
 
-    const filter = {};
+    const filter = {isAvailable: true, isShowing: true};
 
     if (tag) {
       filter.mainPageSection = tag;
@@ -188,4 +235,4 @@ const updateProductDetails = asyncHandler(async (req, res) => {
 
 
 
-export { showProductAtHome,showProductPage, createProduct, updateProductDetails }
+export { showProductAtHome,showProductPage, createProduct, updateProductDetails,shopAllProducts }
