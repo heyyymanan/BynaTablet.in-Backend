@@ -8,7 +8,7 @@ const shopAllProducts = asyncHandler(async (req, res) => {
   try {
     // Pagination
     const page = parseInt(req.query.page) || 1; // current page
-    const limit = parseInt(req.query.limit) || 8; // products per page
+    const limit = parseInt(req.query.limit) || 5; // products per page
     const skip = (page - 1) * limit;
 
     // Filter Options
