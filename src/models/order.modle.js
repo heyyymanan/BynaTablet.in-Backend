@@ -1,68 +1,81 @@
+
 import mongoose from "mongoose";
+import { nanoid } from "nanoid";
 
-const OrderSchema = new mongoose.Schema({
-  user: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "User", // Reference to the User model
-    required: true
-  },
 
-  items: [
-    {
-      product: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "Product", // Reference to the Product model
-        required: true
-      },
-      quantity: {
-        type: Number,
-        required: true,
-        min: 1
-      },
-      price: {
-        type: Number,
-        required: true
-      }
-    }
-  ],
-
-  totalPrice: {
-    type: Number,
-    required: true
-  },
-
-  payment_details: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "PaymentDetails",
-  },
-
-  orderStatus: {
+const OrderSchema = new mongoose.Schema(
+  {
+     orderId: {
     type: String,
-    enum: ["Processing", "Shipped", "Delivered", "Cancelled"],
-    default: "Processing"
+    unique: true,
+    default: () => `ORD-${nanoid()}`
   },
+    customer_details: {
+      customer_id: {type: String, required: false, default:""},
+      firstname: { type: String, required: true },
+      lastname: { type: String, required: true },
+      customer_email: { type: String, required: true },
+      customer_phone: { type: String, required: true } // for guest orders
+    },
+    orderItems: [
+      {
+        name: { type: String, required: true },
+        quantity: { type: Number, required: true },
+        price: { type: Number, required: true },
+        variantSku: { type: String, required: true },
+        size: { type: String, required: true },
+        productId: {
+          type: mongoose.Schema.Types.ObjectId,
+          ref: "Product",
+          required: true,
+        },
+      },
+    ],
+    shippingInfo: {
+      firstname: { type: String, required: true },
+      lastname: { type: String, required: true },
+      email: { type: String, required: true },
+      phone: { type: String, required: true },
+      fulladdress: { type: String, required: true },
+      landmark: { type: String, required: false },
+      city: { type: String, required: true },
+      state: { type: String, required: true },
+      pincode: { type: String, required: true },
+      country: { type: String, required: true,default:"India" },
+    },
+    paymentMethod: {
+      type: String,
+      required: true,
+      enum: ["COD", "Online"],
+    },
+    isPaid: {
+      type: Boolean,
+      default: false,
+    },
 
-  shippingAddress: {
-    fullName: String,
-    address: String,
-    city: String,
-    state: String,
-    zipCode: String,
-    country: String,
-    phone: String
+    paidAt: Date,
+
+    order_amount: {
+      type: Number,
+      required: true,
+    },
+    status: {
+      type: String,
+      default: "Pending",
+    },
   },
-
-  totalSavings: {
-    type: Number,
-    default: 0,
-    required: false
-  },
-
-  placedAt: {
-    type: Date,
-    default: Date.now
+  {
+    timestamps: true,
   }
-}
-  , { timestamps: true });
+);
+
+OrderSchema.set('toJSON', {
+  versionKey: false,
+  transform: (doc, ret) => {
+    ret._id = ret._id.toString();
+    delete ret.__v;
+    return ret;
+  }
+});
 
 export const Order = mongoose.model("Order", OrderSchema);

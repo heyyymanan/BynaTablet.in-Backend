@@ -7,6 +7,9 @@ const app = express(    );
 const allowedOrigins = [
   'https://admins.bynatablet.in',
   'https://bynatablet.in',
+  'http://localhost:3000',
+  'https://localhost:3001',
+
 ];
 
 app.use(cors({
@@ -43,8 +46,15 @@ app.use("/api/v1/users", userRouter)
 // adminRoutes
 import adminRouter from './routes/admin.routes.js'
 
-
 app.use("/api/v1/admin", adminRouter)
+
+
+// paymentsRoutes
+import paymentsRouter from './routes/payment.routes.js'
+
+app.use("/api/v1/payment", paymentsRouter)
+
+
 
 
 

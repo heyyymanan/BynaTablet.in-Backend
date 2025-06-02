@@ -10,6 +10,7 @@ import {
 import { createProduct, updateProductDetails } from "../controllers/product.controller.js";
 import { verifyadminJWT, authorizeRoles } from "../middlewares/adminauth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
+import { createShipment,  listAvailableCouriers } from "../controllers/shiping.controller.js";
 
 const router = Router()
 
@@ -21,10 +22,16 @@ router.post("/login",upload.none(), loginAdmin);
 router.post("/logout",upload.none(), logoutAdmin);
 router.post("/refresh-token", refreshAccessTokenadmin);
 
+//product
+
 router.post("/create-product",upload.array("image"),verifyadminJWT, authorizeRoles("admin"), createProduct);
-
-
 router.post("/update-product",upload.fields([{ name: "image", maxCount: 1 }]), authorizeRoles("admin"), updateProductDetails);
+
+//SHIP_ROCKET
+router.post("/list-available-couriers",upload.none(),verifyadminJWT, authorizeRoles("admin"), listAvailableCouriers);
+router.post("/create-shipment",upload.none(),verifyadminJWT, authorizeRoles("admin"), createShipment);
+
+
 
 
 export default router;

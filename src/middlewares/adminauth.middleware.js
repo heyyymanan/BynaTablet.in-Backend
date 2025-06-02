@@ -18,11 +18,12 @@ export const verifyadminJWT = (req, res, next) => {
 
   try {
     const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-    
+
     // Attach user to req object for downstream middlewares
     req.user = decoded;
     next();
   } catch (error) {
+    res.status(403).json({ message: "Invalid Token, Maybe Login Again."});
     throw new ApiError(403, 'Invalid or expired token');
   }
 };
@@ -33,7 +34,7 @@ export const authorizeRoles = (...allowedRoles) => {
   return (req, res, next) => {
     const user = req.user; // ✅ comes from JWT middleware
 
-    
+
 
     if (!user || !allowedRoles.includes(user.role)) {
       throw new ApiError(403, "You do not have permission to access this resource");
