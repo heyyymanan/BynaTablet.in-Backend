@@ -127,7 +127,7 @@ const createShipment = asyncHandler(async (req, res) => {
             data: data
         })
 
-        // console.log(res.data);
+        console.log(res.data);
         // console.log(res.data.data.data);
 
     } catch (error) {
