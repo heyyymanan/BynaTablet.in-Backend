@@ -77,38 +77,38 @@ const createOrder = asyncHandler(async (req, res) => {
     }
 
     // 💳 Step 3: If paymentMethod is "online", go to Cashfree
-    if (paymentMethod === 'Online') {
-        // try {
-        //     const cfOrderRequest = {
-        //         order_id: newOrder.order_id,
-        //         order_amount: order_amount,
-        //         order_currency: 'INR',
-        //         customer_details: {
-        //             customer_id: generateCustomerId(),
-        //             customer_name: customer_details.firstname,
-        //             customer_email: customer_details.customer_email,
-        //             customer_phone: customer_details.customer_phone,
-        //         },
-        //         order_meta: {
-        //                 return_url: "https://test.cashfree.com/pgappsdemos/return.php?order_id=" + newOrder.order_id,
-        //         },
-        //         order_note: "",
-        //     };
+    // if (paymentMethod === 'Online') {
+    //     try {
+    //         const cfOrderRequest = {
+    //             order_id: newOrder.order_id,
+    //             order_amount: order_amount,
+    //             order_currency: 'INR',
+    //             customer_details: {
+    //                 customer_id: generateCustomerId(),
+    //                 customer_name: customer_details.firstname,
+    //                 customer_email: customer_details.customer_email,
+    //                 customer_phone: customer_details.customer_phone,
+    //             },
+    //             order_meta: {
+    //                     return_url: "https://test.cashfree.com/pgappsdemos/return.php?order_id=" + newOrder.order_id,
+    //             },
+    //             order_note: "",
+    //         };
             
-        //     const cfResponse = await cashfree.PGCreateOrder(cfOrderRequest);
+    //         const cfResponse = await cashfree.PGCreateOrder(cfOrderRequest);
 
-        //     console.log('✅ Cashfree Order Created:', cfResponse.data);
+    //         console.log('✅ Cashfree Order Created:', cfResponse.data);
 
-        //     return res.status(201).json({
-        //         success: true,
-        //         message: '🎉 Online Order placed & Cashfree session created!',
-        //         cashfree_order: cfResponse.data,
-        //     });
-        // } catch (err) {
-        //     console.error('❌ Cashfree SDK Error:', err.message || err);
-        //     throw new ApiError(500, 'Order saved but failed to create Cashfree order');
-        // }
-    }
+    //         return res.status(201).json({
+    //             success: true,
+    //             message: '🎉 Online Order placed & Cashfree session created!',
+    //             cashfree_order: cfResponse.data,
+    //         });
+    //     } catch (err) {
+    //         console.error('❌ Cashfree SDK Error:', err.message || err);
+    //         throw new ApiError(500, 'Order saved but failed to create Cashfree order');
+    //     }
+    // }
 });
 
 const viewOrder = asyncHandler(async (req, res) => {
