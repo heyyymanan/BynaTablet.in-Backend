@@ -83,7 +83,7 @@ const createOrder = asyncHandler(async (req, res) => {
             const redirectUrl = `https://bynatablet.in/payment-pending?orderId=${newOrder.orderId}`;
             const sdkRequest = StandardCheckoutPayRequest.builder()
                 .merchantOrderId(newOrder.orderId)
-                .amount(order_amount) 
+                .amount(order_amount*100) 
                 .redirectUrl(redirectUrl)
                 .build();
 
