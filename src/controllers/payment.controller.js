@@ -1,79 +1,92 @@
-import { asyncHandler } from "../utils/asyncHandler.js"
-import { Cashfree, CFEnvironment } from "cashfree-pg";
-import * as crypto from 'crypto';
-import dotenv from 'dotenv';
+import { asyncHandler } from "../utils/asyncHandler.js";
+import { ApiError } from "../utils/apiErrors.js";
+import { StandardCheckoutClient, Env } from "pg-sdk-node";
+import dotenv from "dotenv";
+import { Order } from "../models/order.model.js";
+import { sendWhatsappMessage } from "../controllers/msg91.controller.js";
+
 dotenv.config();
 
-const cashfree = new Cashfree(
-    CFEnvironment.SANDBOX,
-    process.env.CLIENT_ID,
-    process.env.CLIENT_SECRET
-);
+const clientId = process.env.CLIENT_ID;
+const clientSecret = process.env.CLIENT_SECRET;
+const clientVersion = 1;
+const env = Env.SANDBOX;
 
-
-
-
-const initPayment = asyncHandler(async (req, res) => {
-
-    try {
-
-        var request = {
-		order_amount,
-		order_currency: "INR",
-        order_id,
-		customer_details: {
-			customer_id,
-			customer_name: firstName,
-			customer_email,
-			customer_phone,
-		},
-		order_meta: {
-			return_url:
-				"https://test.cashfree.com/pgappsdemos/return.php?order_id=order_123",
-		},
-		order_note: "",
-	};
-
-	cashfree
-		.PGCreateOrder(request)
-		.then((response) => {
-			var a = response.data;
-			console.log(a);
-		})
-
-
-        
-		.catch((error) => {
-			console.error("Error setting up order request:", error.response.data);
-		});
-
-
-    } catch (error) {
-        console.log(error);
-    }
-
-
-});
+const client = StandardCheckoutClient.getInstance(clientId, clientSecret, clientVersion, env);
 
 const verifyPayment = asyncHandler(async (req, res) => {
+    const { merchantOrderId, raw } = req.query;
+
+    if (!merchantOrderId) {
+        throw new ApiError(400, "Missing merchantOrderId in query");
+    }
 
     try {
+        // Fetch status from PhonePe
+        const response = await client.getOrderStatus(merchantOrderId);
+        const paymentState = response?.state || "UNKNOWN";
+        const transactionId = response?.transactionId || null;
 
-        let {
-            orderId
-        } = req.body;
+        // Find the order in DB
+        const order = await Order.findOne({ orderId: merchantOrderId });
 
-        Cashfree.PGOrderFetchPayments("2023-08-01", orderId).then((response) => {
+        if (!order) {
+            throw new ApiError(404, "Order not found in database");
+        }
 
-            res.json(response.data);
-        }).catch(error => {
-            console.error(error.response.data.message);
-        })
+        // Update based on payment status
+        if (paymentState === "COMPLETED") {
+            order.isPaid = true;
+            order.paidAt = new Date();
+            order.status = "Confirmed";
+            await order.save();
 
+            const authKey = process.env.MSG91_AUTH_KEY;
+            const phoneNumbers = ['91'+order.customer_details.customer_phone];
+            const headerValue = 'Order confirmed ✅';
+
+            
+            const result=sendWhatsappMessage(authKey, phoneNumbers, headerValue);
+            console.log(result) //send confirmation msg
+
+            if (raw === "true") {
+                return res.status(200).json({ paymentStatus: "COMPLETED", orderId: merchantOrderId, transactionId });
+            }
+
+            return res.redirect(`https://bynatablet.in/order-success?orderId=${merchantOrderId}`);
+        }
+
+        else if (paymentState === "PENDING") {
+            order.status = "Payment Pending";
+            await order.save();
+
+            if (raw === "true") {
+                return res.status(200).json({ paymentStatus: "PENDING", orderId: merchantOrderId });
+            }
+
+            return res.redirect(`https://bynatablet.in/payment-pending?orderId=${merchantOrderId}`);
+        }
+
+        else {
+            order.status = "Failed";
+            await order.save();
+
+            if (raw === "true") {
+                return res.status(200).json({ paymentStatus: "FAILED", orderId: merchantOrderId });
+            }
+
+            return res.redirect(`https://bynatablet.in/payment-failed?orderId=${merchantOrderId}`);
+        }
 
     } catch (error) {
-        console.log(error);
-    }
-})
+        console.error("❌ Error verifying payment:", error?.message || error);
 
-export { verifyPayment, initPayment }
+        if (raw === "true") {
+            return res.status(500).json({ error: "Payment verification failed" });
+        }
+
+        throw new ApiError(500, "Payment verification failed");
+    }
+});
+
+export { verifyPayment };

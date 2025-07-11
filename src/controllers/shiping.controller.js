@@ -1,6 +1,6 @@
 import axios from "axios";
 import { asyncHandler } from "../utils/asyncHandler.js";
-import { Order } from "../models/order.modle.js";
+import { Order } from "../models/order.model.js";
 import moment from 'moment';
 
 let shipRcktToken;

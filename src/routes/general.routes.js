@@ -1,6 +1,6 @@
-import { Router } from "express";
 import { shopAllProducts, showProductAtHome, showProductPage } from "../controllers/product.controller.js";
 import { confirmOrder, createOrder, viewOrder } from "../controllers/order.controller.js";
+import { Router } from "express";
 const router = Router()
 
 

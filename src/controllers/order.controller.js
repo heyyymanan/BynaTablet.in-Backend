@@ -1,8 +1,9 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { Order } from '../models/order.modle.js';
+import { Order } from '../models/order.model.js';
 import { ApiError } from '../utils/apiErrors.js';
-import { Cashfree, CFEnvironment } from "cashfree-pg";
 import { nanoid } from 'nanoid';
+import { StandardCheckoutClient, Env } from 'pg-sdk-node';
+import { StandardCheckoutPayRequest } from 'pg-sdk-node';
 import dotenv from 'dotenv';
 dotenv.config();
 
@@ -11,30 +12,24 @@ const generateOrderId = () => {
     return order_id;
 
 }
-const generateCustomerId = () => {
-    let customer_id = "customer_" + nanoid();
-    return customer_id;
-}
 
-// 🔐 Initialize Cashfree
+const clientId = process.env.CLIENT_ID;
+const clientSecret = process.env.CLIENT_SECRET;
+const clientVersion = 1; // as per your config
+const env = Env.SANDBOX; // switch to Env.PRODUCTION on live
 
-const cashfree = new Cashfree(
-    CFEnvironment.SANDBOX,
-    process.env.CLIENT_ID,
-    process.env.CLIENT_SECRET
-);
+const phonepeClient = StandardCheckoutClient.getInstance(clientId, clientSecret, clientVersion, env);
+
+// Inside your controller
 
 const createOrder = asyncHandler(async (req, res) => {
     if (!req.body.order_details) {
         throw new ApiError(400, 'Missing required order details');
     }
 
-    
-
     let OrderDetails;
     try {
         OrderDetails = JSON.parse(req.body.order_details);
-        
     } catch (err) {
         throw new ApiError(400, 'Invalid JSON in request body');
     }
@@ -50,25 +45,30 @@ const createOrder = asyncHandler(async (req, res) => {
         status,
     } = OrderDetails;
 
-    // 🧠 Step 1: Create Order in your DB
-    const newOrder = await Order.create({
-        order_id: generateOrderId(),
-        customer_details,
-        orderItems,
-        shippingInfo,
-        paymentMethod,
-        isPaid,
-        paidAt,
-        order_amount,
-        status,
-    });
+    // 🧠 Step 1: Create Order in DB
+    let newOrder;
+    try {
+        newOrder = await Order.create({
+            customer_details,
+            orderItems,
+            shippingInfo,
+            paymentMethod,
+            isPaid,
+            paidAt,
+            order_amount,
+            status,
+        });
+    } catch (err) {
+        console.error("❌ DB Order Creation Error:", err);
+        throw new ApiError(500, "Failed to create order in database");
+    }
+
     const createdOrder = await Order.findById(newOrder._id).select(
         '-orderItems -shippingInfo -customer_details.lastName'
     );
 
-    // 💡 Step 2: Condition check
+    // 💡 Step 2: Payment Mode Check
     if (paymentMethod === 'COD') {
-        // ✅ COD: Just confirm the order without payment gateway
         return res.status(201).json({
             success: true,
             message: '🛒 COD Order placed successfully!',
@@ -76,40 +76,32 @@ const createOrder = asyncHandler(async (req, res) => {
         });
     }
 
-    // 💳 Step 3: If paymentMethod is "online", go to Cashfree
-    // if (paymentMethod === 'Online') {
-    //     try {
-    //         const cfOrderRequest = {
-    //             order_id: newOrder.order_id,
-    //             order_amount: order_amount,
-    //             order_currency: 'INR',
-    //             customer_details: {
-    //                 customer_id: generateCustomerId(),
-    //                 customer_name: customer_details.firstname,
-    //                 customer_email: customer_details.customer_email,
-    //                 customer_phone: customer_details.customer_phone,
-    //             },
-    //             order_meta: {
-    //                     return_url: "https://test.cashfree.com/pgappsdemos/return.php?order_id=" + newOrder.order_id,
-    //             },
-    //             order_note: "",
-    //         };
-            
-    //         const cfResponse = await cashfree.PGCreateOrder(cfOrderRequest);
+    // 💳 Step 3: Online Payment via PhonePe SDK
+    if (paymentMethod === 'Online') {
+      
+        try {
+            const redirectUrl = `http:localhost:3000/payment-pending?orderId=${newOrder.orderId}`;
+            const sdkRequest = StandardCheckoutPayRequest.builder()
+                .merchantOrderId(newOrder.orderId)
+                .amount(order_amount*100) 
+                .redirectUrl(redirectUrl)
+                .build();
 
-    //         console.log('✅ Cashfree Order Created:', cfResponse.data);
+            const response = await phonepeClient.pay(sdkRequest);
 
-    //         return res.status(201).json({
-    //             success: true,
-    //             message: '🎉 Online Order placed & Cashfree session created!',
-    //             cashfree_order: cfResponse.data,
-    //         });
-    //     } catch (err) {
-    //         console.error('❌ Cashfree SDK Error:', err.message || err);
-    //         throw new ApiError(500, 'Order saved but failed to create Cashfree order');
-    //     }
-    // }
+            return res.status(201).json({
+                success: true,
+                message: '🎉 Online Order placed & PhonePe checkout URL created!',
+                order: createdOrder,
+                phonepe_checkout_url: response.redirectUrl,
+            });
+        } catch (err) {
+            console.error("❌ PhonePe SDK Error:", err.message || err);
+            throw new ApiError(500, 'Order saved but failed to create PhonePe checkout session');
+        }
+    }
 });
+
 
 const viewOrder = asyncHandler(async (req, res) => {
 
