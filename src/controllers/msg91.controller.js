@@ -1,10 +1,10 @@
-export const sendWhatsappMessage = async (authKey, phoneNumbers, headerValue) => {
+export const sendWhatsappMessage = async (authKey, phoneNumbers, integrated_number) => {
   const myHeaders = new Headers();
   myHeaders.append("Content-Type", "application/json");
   myHeaders.append("authkey", authKey);
 
   var raw = JSON.stringify({
-    "integrated_number": "15558037000",
+    "integrated_number": integrated_number,
     "content_type": "template",
     "payload": {
       "messaging_product": "whatsapp",

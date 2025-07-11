@@ -10,7 +10,7 @@ dotenv.config();
 const clientId = process.env.CLIENT_ID;
 const clientSecret = process.env.CLIENT_SECRET;
 const clientVersion = 1;
-const env = Env.SANDBOX;
+const env = Env.PRODUCTION;
 
 const client = StandardCheckoutClient.getInstance(clientId, clientSecret, clientVersion, env);
 
@@ -40,13 +40,12 @@ const verifyPayment = asyncHandler(async (req, res) => {
             order.paidAt = new Date();
             order.status = "Confirmed";
             await order.save();
-
-            const authKey = process.env.MSG91_AUTH_KEY;
-            const phoneNumbers = ['91'+order.customer_details.customer_phone];
-            const headerValue = 'Order confirmed ✅';
-
             
-            const result=sendWhatsappMessage(authKey, phoneNumbers, headerValue);
+            //MSG_91
+            const authKey = process.env.MSG91_AUTH_KEY;
+            const integrated_number=process.env.integrated_number;
+            const phoneNumbers = ['91'+order.customer_details.customer_phone];            
+            const result=sendWhatsappMessage(authKey, phoneNumbers, integrated_number);
             console.log(result) //send confirmation msg
 
             if (raw === "true") {

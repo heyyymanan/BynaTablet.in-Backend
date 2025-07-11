@@ -16,7 +16,7 @@ const generateOrderId = () => {
 const clientId = process.env.CLIENT_ID;
 const clientSecret = process.env.CLIENT_SECRET;
 const clientVersion = 1; // as per your config
-const env = Env.SANDBOX; // switch to Env.PRODUCTION on live
+const env = Env.PRODUCTION; // switch to Env.PRODUCTION on live
 
 const phonepeClient = StandardCheckoutClient.getInstance(clientId, clientSecret, clientVersion, env);
 
@@ -80,14 +80,15 @@ const createOrder = asyncHandler(async (req, res) => {
     if (paymentMethod === 'Online') {
       
         try {
-            const redirectUrl = `http:localhost:3000/payment-pending?orderId=${newOrder.orderId}`;
+            const redirectUrl = `https://bynatablet.in/payment-pending?orderId=${newOrder.orderId}`;
             const sdkRequest = StandardCheckoutPayRequest.builder()
                 .merchantOrderId(newOrder.orderId)
-                .amount(order_amount*100) 
+                .amount(order_amount) 
                 .redirectUrl(redirectUrl)
                 .build();
 
             const response = await phonepeClient.pay(sdkRequest);
+            console.log(response)
 
             return res.status(201).json({
                 success: true,
