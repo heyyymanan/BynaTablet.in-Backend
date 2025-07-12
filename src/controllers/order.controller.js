@@ -5,6 +5,7 @@ import { nanoid } from 'nanoid';
 import { StandardCheckoutClient, Env } from 'pg-sdk-node';
 import { StandardCheckoutPayRequest } from 'pg-sdk-node';
 import dotenv from 'dotenv';
+import { sendWhatsappMessage } from './msg91.controller.js';
 dotenv.config();
 
 const generateOrderId = () => {
@@ -69,6 +70,11 @@ const createOrder = asyncHandler(async (req, res) => {
 
     // 💡 Step 2: Payment Mode Check
     if (paymentMethod === 'COD') {
+        const authKey = process.env.MSG91_AUTH_KEY;
+                    const integrated_number=process.env.integrated_number;
+                    const phoneNumbers = ['91'+createdOrder.customer_details.customer_phone];            
+                    const result=sendWhatsappMessage(authKey, phoneNumbers, integrated_number);
+                    console.log(result) //send confirmation msg
         return res.status(201).json({
             success: true,
             message: '🛒 COD Order placed successfully!',

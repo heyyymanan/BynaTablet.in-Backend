@@ -5,13 +5,18 @@ import { nanoid } from "nanoid";
 
 const OrderSchema = new mongoose.Schema(
   {
-     orderId: {
-    type: String,
-    unique: true,
-    default: () => `ORD-${nanoid()}`
-  },
+    orderId: {
+      type: String,
+      unique: true,
+      default: () => `ORD-${nanoid()}`
+    },
+    orderNum: {
+      type: String,
+      unique: true,
+      default: () => `#${Math.floor(100000 + Math.random() * 900000)}`
+    },
     customer_details: {
-      customer_id: {type: String, required: false, default:""},
+      customer_id: { type: String, required: false, default: "" },
       firstname: { type: String, required: true },
       lastname: { type: String, required: true },
       customer_email: { type: String, required: true },
@@ -41,7 +46,7 @@ const OrderSchema = new mongoose.Schema(
       city: { type: String, required: true },
       state: { type: String, required: true },
       pincode: { type: String, required: true },
-      country: { type: String, required: true,default:"India" },
+      country: { type: String, required: true, default: "India" },
     },
     paymentMethod: {
       type: String,
