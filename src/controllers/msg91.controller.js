@@ -1,4 +1,4 @@
-export const sendWhatsappMessage = async (authKey, phoneNumbers, integrated_number) => {
+export const sendWhatsappMessage = async (authKey, phoneNumbers, integrated_number,customer_details,orderNum) => {
   const myHeaders = new Headers();
   myHeaders.append("Content-Type", "application/json");
   myHeaders.append("authkey", authKey);
@@ -21,8 +21,8 @@ export const sendWhatsappMessage = async (authKey, phoneNumbers, integrated_numb
           to: phoneNumbers, 
           components: {
             body: [
-              { type: "text", text: customerName },
-              { type: "text", text: orderId }
+              { type: "text", text: customer_details.firstname },
+              { type: "text", text: orderNum }
             ]
           }
         }
