@@ -10,7 +10,7 @@ export const sendWhatsappMessage = async (authKey, phoneNumbers, integrated_numb
       messaging_product: "whatsapp",
       type: "template",
       template: {
-        name: "order_confirmation",
+        name: "order_confirmation_final",
         language: {
           code: "en",
           policy: "deterministic"
