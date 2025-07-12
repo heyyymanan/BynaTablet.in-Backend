@@ -4,27 +4,33 @@ export const sendWhatsappMessage = async (authKey, phoneNumbers, integrated_numb
   myHeaders.append("authkey", authKey);
 
   var raw = JSON.stringify({
-    "integrated_number": integrated_number,
-    "content_type": "template",
-    "payload": {
-      "messaging_product": "whatsapp",
-      "type": "template",
-      "template": {
-        "name": "order_confirmation",
-        "language": {
-          "code": "en",
-          "policy": "deterministic"
-        },
-        "namespace": "6b1c838a_f5b0_48d9_877e_f70c9ae09882",
-        "to_and_components": [
-          {
-            "to": phoneNumbers,
-            "components": {}
+  integrated_number: integrated_number,
+  content_type: "template",
+  payload: {
+    messaging_product: "whatsapp",
+    type: "template",
+    template: {
+      name: "order_confirmation",
+      language: {
+        code: "en",
+        policy: "deterministic"
+      },
+      namespace: "6b1c838a_f5b0_48d9_877e_f70c9ae09882",
+      to_and_components: [
+        {
+          to: phoneNumbers, 
+          components: {
+            body: [
+              { type: "text", text: customerName },
+              { type: "text", text: orderId }
+            ]
           }
-        ]
-      }
+        }
+      ]
     }
-  });
+  }
+});
+
 
   const requestOptions = {
     method: 'POST',
