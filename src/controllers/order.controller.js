@@ -73,7 +73,7 @@ const createOrder = asyncHandler(async (req, res) => {
         const authKey = process.env.MSG91_AUTH_KEY;
                     const integrated_number=process.env.integrated_number;
                     const phoneNumbers = ['91'+createdOrder.customer_details.customer_phone];            
-                    const result=sendWhatsappMessage(authKey, phoneNumbers, integrated_number,createdOrder.customer_details);
+                    const result=sendWhatsappMessage(authKey, phoneNumbers, integrated_number,createdOrder.customer_details,createdOrder.orderNum);
                     console.log(result) //send confirmation msg
         return res.status(201).json({
             success: true,
