@@ -22,11 +22,11 @@ export const sendWhatsappMessage = async (authKey, phoneNumbers, integrated_numb
             components: {
               "body_1": {
                 "type": "text",
-                "value": customer_details.firstname
+                "value": `${customer_details.firstname}`
               },
               "body_2": {
                 "type": "text",
-                "value": orderNum
+                "value": `${orderNum}`
               }
             }
           }
