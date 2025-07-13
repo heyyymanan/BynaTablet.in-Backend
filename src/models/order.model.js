@@ -13,7 +13,7 @@ const OrderSchema = new mongoose.Schema(
     orderNum: {
       type: String,
       unique: true,
-      default: () => `#${Math.floor(100000 + Math.random() * 900000)}`
+      default: () => `${Math.floor(100000 + Math.random() * 900000)}`
     },
     customer_details: {
       customer_id: { type: String, required: false, default: "" },
