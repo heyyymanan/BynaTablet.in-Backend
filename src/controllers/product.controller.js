@@ -3,6 +3,7 @@ import { ApiError } from "../utils/apiErrors.js"
 import { Product } from "../models/product.model.js"
 import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import ApiResponse from "../utils/apiResponse.js"
+import { all } from "axios"
 
 const shopAllProducts = asyncHandler(async (req, res) => {
   try {
@@ -141,13 +142,15 @@ const createProduct = asyncHandler(async (req, res) => {
   const {
     name,
     company,
-    description,
+    short_description,
     remedy_for,
+    key_benefits,
+    safety_info,
+    how_to_use,
     mainPageSection,
     isAvailable,
     isShowing,
-    type,
-    variants,
+    variants
   } = productDetails; // Destructuring
 
 
@@ -170,12 +173,14 @@ const createProduct = asyncHandler(async (req, res) => {
   const newProduct = await Product.create({
     name,
     company,
-    description,
+    short_description,
     remedy_for,
+    key_benefits,
+    safety_info,
+    how_to_use,
     mainPageSection,
     isAvailable,
     isShowing,
-    type,
     variants,
     images: uploadedImageUrls,
 
@@ -186,6 +191,27 @@ const createProduct = asyncHandler(async (req, res) => {
     message: "CONGRATULATIONS !! Product created successfully : )"
   });
 });
+
+
+const fetchAllSkus = asyncHandler(async (req, res) => {
+  try {
+    const products = await Product.find(
+      { isAvailable: true, isShowing: true },
+      { 'variants.sku': 1 }
+    );
+
+    
+    const allSkus = products.flatMap(product =>
+      product.variants.map(variant => variant.sku)
+    );
+    console.log(allSkus)
+    res.json({ skus: allSkus });
+  } catch (error) {
+    console.error('Error fetching SKUs:', error);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
 
 
 
@@ -235,4 +261,4 @@ const updateProductDetails = asyncHandler(async (req, res) => {
 
 
 
-export { showProductAtHome,showProductPage, createProduct, updateProductDetails,shopAllProducts }
+export { showProductAtHome,showProductPage, createProduct, updateProductDetails,shopAllProducts,fetchAllSkus }

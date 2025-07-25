@@ -7,14 +7,14 @@ const productSchema = new mongoose.Schema(
             required: true
         },
 
-        company:{
-            type:String,
-            required:true
+        company: {
+            type: String,
+            required: true
         },
 
-        description: {
+        short_description: {
             type: String,
-            required: false
+            required: true
         },
 
         images: {
@@ -26,11 +26,26 @@ const productSchema = new mongoose.Schema(
             type: [String], // e.g. ["acne", "dandruff"]
             required: true
         },
+        key_benefits: {
+            type: [String], 
+            required: true
+        },
+        safety_info: {
+            type: [String], 
+            required: true
+        },
+
 
         category: {
             type: String, // e.g. "hair", "skin", "body"
             required: false
         },
+
+        dosage: {
+            type: String, 
+            required: true
+        },
+
 
         variants: [
             {
@@ -40,19 +55,19 @@ const productSchema = new mongoose.Schema(
                     unique: true
                 },
                 length: {
-                    type: String, 
+                    type: String,
                     required: true
                 },
                 breadth: {
-                    type: String, 
+                    type: String,
                     required: true
                 },
                 height: {
-                    type: String, 
+                    type: String,
                     required: true
                 },
                 weight: {
-                    type: String, 
+                    type: String,
                     required: true
                 },
                 size: {
@@ -70,6 +85,10 @@ const productSchema = new mongoose.Schema(
                 discount: {
                     type: Number,
                     default: 0 // percentage
+                },
+                ingredients: {
+                    type: String, 
+                    required: true
                 },
             }
         ],
@@ -120,10 +139,10 @@ const productSchema = new mongoose.Schema(
 productSchema.set('toJSON', {
     versionKey: false,
     transform: (doc, ret) => {
-      ret._id = ret._id.toString();
-      delete ret.__v;
-      return ret;
+        ret._id = ret._id.toString();
+        delete ret.__v;
+        return ret;
     }
-  });
+});
 
 export const Product = mongoose.model('Product', productSchema);

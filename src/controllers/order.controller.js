@@ -65,7 +65,7 @@ const createOrder = asyncHandler(async (req, res) => {
     }
 
     const createdOrder = await Order.findById(newOrder._id).select(
-        '-orderItems -shippingInfo -customer_details.lastName'
+        '-orderItems -shippingInfo -customer_details'
     );
 
     // 💡 Step 2: Payment Mode Check
@@ -77,7 +77,6 @@ const createOrder = asyncHandler(async (req, res) => {
                     console.log(result) //send confirmation msg
         return res.status(201).json({
             success: true,
-            message: '🛒 COD Order placed successfully!',
             order: createdOrder,
         });
     }

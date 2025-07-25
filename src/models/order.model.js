@@ -15,6 +15,10 @@ const OrderSchema = new mongoose.Schema(
       unique: true,
       default: () => `${Math.floor(100000 + Math.random() * 900000)}`
     },
+    order_weight:{
+      type: String,
+      required:true
+    },
     customer_details: {
       customer_id: { type: String, required: false, default: "" },
       firstname: { type: String, required: true },

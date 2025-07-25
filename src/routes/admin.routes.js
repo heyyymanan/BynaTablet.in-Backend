@@ -24,7 +24,7 @@ router.post("/refresh-token", refreshAccessTokenadmin);
 
 //product
 
-router.post("/create-product",upload.array("image"),verifyadminJWT, authorizeRoles("admin"), createProduct);
+router.post("/create-product",upload.array("images"),verifyadminJWT, authorizeRoles("admin"), createProduct);
 router.post("/update-product",upload.fields([{ name: "image", maxCount: 1 }]), authorizeRoles("admin"), updateProductDetails);
 
 //SHIP_ROCKET
