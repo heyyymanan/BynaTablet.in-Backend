@@ -94,9 +94,8 @@ const productSchema = new mongoose.Schema(
         ],
 
         mainPageSection: {
-            type: String,
-            enum: ['featured', 'bestSeller', 'newArrival'],
-            default: 'featured'
+            type: [String],
+            default: ['featured','featured']
         },
 
         isAvailable: {

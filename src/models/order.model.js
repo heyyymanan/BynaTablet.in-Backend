@@ -8,16 +8,16 @@ const OrderSchema = new mongoose.Schema(
     orderId: {
       type: String,
       unique: true,
-      default: () => `ORD-${nanoid()}`
-    },
-    orderNum: {
-      type: String,
-      unique: true,
       default: () => `${Math.floor(100000 + Math.random() * 900000)}`
     },
-    order_weight:{
-      type: String,
-      required:true
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true
+    },
+    order_weight: {
+      type: Number,
+      required: false
     },
     customer_details: {
       customer_id: { type: String, required: false, default: "" },

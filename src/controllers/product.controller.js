@@ -3,7 +3,7 @@ import { ApiError } from "../utils/apiErrors.js"
 import { Product } from "../models/product.model.js"
 import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import ApiResponse from "../utils/apiResponse.js"
-import { all } from "axios"
+
 
 const shopAllProducts = asyncHandler(async (req, res) => {
   try {
@@ -124,6 +124,7 @@ const showProductAtHome = asyncHandler(async (req, res) => {
 });
 
 const createProduct = asyncHandler(async (req, res) => {
+
   if (!req.body.product_details) {
     throw new ApiError(400, "Missing required product or user data");
   }
@@ -146,12 +147,13 @@ const createProduct = asyncHandler(async (req, res) => {
     remedy_for,
     key_benefits,
     safety_info,
-    how_to_use,
+    dosage,
     mainPageSection,
     isAvailable,
     isShowing,
     variants
-  } = productDetails; // Destructuring
+  } = productDetails;
+   // Destructuring
 
 
   const uploadedImageUrls = [];
@@ -166,7 +168,7 @@ const createProduct = asyncHandler(async (req, res) => {
   for (const variant of variants) {
     const existingVariant = await Product.findOne({ "variants.sku": variant.sku });
     if (existingVariant) {
-      throw new ApiResponse.error(409, `Product with SKU ${variant.sku} already exists.`);
+      throw new ApiResponse .error(409, `Product with SKU ${variant.sku} already exists.`);
     }
   }
 
@@ -177,7 +179,7 @@ const createProduct = asyncHandler(async (req, res) => {
     remedy_for,
     key_benefits,
     safety_info,
-    how_to_use,
+    dosage,
     mainPageSection,
     isAvailable,
     isShowing,
@@ -204,18 +206,13 @@ const fetchAllSkus = asyncHandler(async (req, res) => {
     const allSkus = products.flatMap(product =>
       product.variants.map(variant => variant.sku)
     );
-    console.log(allSkus)
+    
     res.json({ skus: allSkus });
   } catch (error) {
     console.error('Error fetching SKUs:', error);
     res.status(500).json({ error: 'Internal Server Error' });
   }
 });
-
-
-
-
-
 
 
 const updateProductDetails = asyncHandler(async (req, res) => {

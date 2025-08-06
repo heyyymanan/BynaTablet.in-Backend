@@ -1,12 +1,12 @@
-import { asyncHandler } from "../utils/asyncHandler.js"
-import { ApiError } from "../utils/apiErrors.js"
-import { User } from "../models/user.modle.js"
-import { uploadOnCloudinary } from "../utils/cloudinary.js"
-import ApiResponse from "../utils/apiResponse.js"
-import jwt from "jsonwebtoken"
+import { asyncHandler } from "../utils/asyncHandler.js";
+import axios from "axios";
+import jwt from "jsonwebtoken";
+import { User } from "../models/user.modle.js";
+import ApiResponse from "../utils/apiResponse.js";
+import { nanoid } from "nanoid/non-secure";
+import { Order } from "../models/order.model.js";
 
-
-//FUNCTION_FOR_GENERATING_TOKENS
+// Util: Generate Access Token
 const generateAccessAndRefereshTokens = async (userId) => {
     try {
         const user = await User.findById(userId)
@@ -24,284 +24,295 @@ const generateAccessAndRefereshTokens = async (userId) => {
     }
 }
 
-// USER_REGISTER
-const registerUser = asyncHandler(async (req, res) => {
-    const { first_name, last_name, email, password, phone_number } = req.body
+//---------------- User Login --------------------------------
 
+const verifyOTP = asyncHandler(async (req, res) => {
+    const { token } = req.body;
 
-
-    if ([first_name, last_name, password, email, phone_number].some(item => !item || item.trim() === "")) {
-        throw new ApiError(400, "All Fields Are Required");
-    }
-    const UserExited = await User.findOne({ email, phone_number })
-
-    if (UserExited) {
-        throw new ApiError(409, "A User With This Email Or Phone Number Already Exists.")
-    }
-
-
-    // console.log(req.files);
-    let avatarImageLocalPath;
-    if (req.files && Array.isArray(req.files.avatar) && req.files.avatar.length > 0) {
-        avatarImageLocalPath = req.files.avatar[0].path
-    }
-
-
-    const avatar = await uploadOnCloudinary(avatarImageLocalPath);
-
-
-
-    const user = await User.create({
-        first_name,
-        last_name,
-        avatar: avatar?.url || "",
-        email,
-        password,
-        phone_number
-
-    })
-
-
-
-    const createdUser = await User.findById(user._id).select(
-        "-password -refreshToken"
-    )
-
-    if (!createdUser) {
-        throw new ApiError(500, "User Not Created On The Backend")
-    }
-
-    console.log("User Created Successfully !!")
-    return res.status(201).json(
-        new ApiResponse(201, createdUser, "User Created Successfully !")
-    )
-
-
-
-})
-
-
-// USER_LOGIN
-const loginUser = asyncHandler(async (req, res) => {
-
-    // req body -> data
-    // phone number or email
-    //find the user
-    //password check
-    //access and referesh token
-    //send cookie
-
-    const { email, password, phone_number } = req.body
-    // console.log(email);
-
-    if (!phone_number && !email) {
-        throw new ApiResponse(200, "phone number or email is required")
-    }
-
-    const user = await User.findOne({
-        $or: [{ phone_number }, { email }]
-    })
-    // console.log(user)
-
-    if (!user) {
-        throw new ApiError(404, "User does not exist")
-    }
-
-    const isPasswordValid = await user.isPasswordCorrect(password)
-
-    if (!isPasswordValid) {
-        throw new ApiError(401, "Invalid user credentials")
-    }
-
-    const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(user._id)
-
-    const loggedInUser = await User.findById(user._id).select("-password -refreshToken")
-
-    const options = {
-        httpOnly: true,
-        secure: true
-    }
-
-    res
-        .cookie("accessToken", accessToken, options)
-        .cookie("refreshToken", refreshToken, options);
-
-    return ApiResponse.success(res, 200, "Login successful", {
-        user: loggedInUser,
-        accessToken,
-        refreshToken,
-    });
-
-
-})
-
-//USER_LOGOUT
-const logoutUser = asyncHandler(async (req, res) => {
-    await User.findByIdAndUpdate(
-        req.user._id,
-        {
-            $unset: {
-                refreshToken: 1 // this removes the field from document
-            }
-        },
-        {
-            new: true
-        }
-    )
-
-    const options = {
-        httpOnly: true,
-        secure: true
-    }
-
-    return res
-        .status(200)
-        .clearCookie("accessToken", options)
-        .clearCookie("refreshToken", options)
-        .json(new ApiResponse(200, {}, "User logged Out"))
-})
-
-const refreshAccessTokenuser = asyncHandler(async (req, res) => {
-
-    const incomingRefreshToken = req.cookies.refreshToken || req.body.refreshToken
-
-    if (!incomingRefreshToken) {
-        throw new ApiError(401, "incoming refresh-token not found")
+    if (!token) {
+        res.status(400);
+        throw new Error("Missing OTP token");
     }
 
     try {
+        const response = await axios.post(
+            "https://control.msg91.com/api/v5/widget/verifyAccessToken",
+            {
+                authkey: process.env.MSG91_AUTH_KEY,
+                "access-token": token,
+            },
+            {
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json",
+                },
+            }
+        );
 
-        // incoming-refresh-token = is ENCODED eg:eccsjdfhewfgywiedbcwuiebc
-        // decoded-token = real data with user-specific payload(data) and etc.
+        const result = response.data;
 
-        const decodedToken = jwt.verify(
-            incomingRefreshToken,
-            process.env.REFRESH_TOKEN_SECRET
-        )
+        if (result && result.type === "success") {
+            const mobile = result?.message || result?.data?.message;
 
-        const user = await User.findById(decodedToken?._id)
+            if (!mobile) {
+                res.status(400);
+                throw new Error("Mobile number not found in verification result");
+            }
+
+            let user = await User.findOne({ phone_number: mobile });
+
+            // 👉 If user doesn't exist, create and redirect to onboarding
+            if (!user) {
+                const userid = nanoid();
+
+                user = await User.create({
+                    userId: userid,
+                    phone_number: mobile,
+                    first_name: `User-${userid}`,
+                    last_name: "undefined",
+                    email: "",
+                    orders: [],
+                });
+
+                return ApiResponse.success(res, 200, "User created. Proceed to onboarding.", {
+                    onboardingURL: `/onboarding?userID=${userid}`,
+                    onboarding: true,
+                });
+            }
+
+            // 👉 If user exists, login
+            const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(user._id);
+
+            const options = {
+                httpOnly: true,
+                secure: true,
+                sameSite: "strict",
+            };
+
+            res
+                .cookie("accessToken", accessToken, options)
+                .cookie("refreshToken", refreshToken, options);
+
+            return ApiResponse.success(res, 200, "OTP verified & user logged in", {
+                user: {
+                    _id: user._id,
+                    userId: user.userId,
+                    phone_number: user.phone_number,
+                    first_name: user.first_name,
+                    last_name: user.last_name,
+                    email: user.email,
+                    avatar: user.avatar,
+                },
+                accessToken,
+                refreshToken
+            });
+        } else {
+            return ApiResponse.error(res, 401, "OTP verification failed", result);
+        }
+
+    } catch (error) {
+        console.error("❌ OTP Verification Error:", error?.response?.data || error.message);
+        return ApiResponse.error(res, 500, "Internal Server Error", error?.response?.data || error.message);
+    }
+});
+
+const completeOnboard = asyncHandler(async (req, res) => {
+    const { userId, first_name, last_name, email } = req.body;
+
+    if (!userId || !first_name || !email) {
+        return ApiResponse.error(res, 400, "Missing required fields");
+    }
+
+    try {
+        const user = await User.findOneAndUpdate(
+            { userId },
+            {
+                $set: {
+                    first_name,
+                    last_name,
+                    email,
+                },
+            },
+            { new: true }
+        );
 
         if (!user) {
-            throw new ApiError(401, "Invalid refresh token")
+            return ApiResponse.error(res, 404, "User not found");
         }
 
-        if (incomingRefreshToken !== user?.refreshToken) {
-            throw new ApiError(401, "Refresh token is expired or used")
-
-        }
+        const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(user._id);
 
         const options = {
             httpOnly: true,
-            secure: true
-        }
+            secure: true,
+            sameSite: "strict",
+        };
 
-        const { accessToken, newRefreshToken } = await generateAccessAndRefereshTokens(user._id)
-
-        return res
-            .status(200)
+        res
             .cookie("accessToken", accessToken, options)
-            .cookie("refreshToken", newRefreshToken, options)
-            .json(
-                new ApiResponse(
-                    200,
-                    { accessToken, refreshToken: newRefreshToken },
-                    "Access token refreshed"
-                )
-            )
-    } catch (error) {
-        throw new ApiError(401, error?.message || "Invalid refresh token")
+            .cookie("refreshToken", refreshToken, options);
+
+        return ApiResponse.success(res, 200, "User updated successfully", {
+            user: {
+                _id: user._id,
+                userId: user.userId,
+                phone_number: user.phone_number,
+                first_name: user.first_name,
+                last_name: user.last_name,
+                email: user.email,
+                avatar: user.avatar,
+            },
+            accessToken,
+            refreshToken
+        });
+
+    } catch (err) {
+        console.error("❌ Update Error:", err.message);
+        return ApiResponse.error(res, 500, "Server error", err.message);
     }
-
-})
-
-const changeCurrentPassword = asyncHandler(async (req, res) => {
-    const { oldPassword, newPassword } = req.body
-
-
-
-    const user = await User.findById(req.user?._id)
-    const isPasswordCorrect = await user.isPasswordCorrect(oldPassword)
-
-    if (!isPasswordCorrect) {
-        throw new ApiError(400, "Invalid old password")
-    }
-
-    user.password = newPassword
-    await user.save({ validateBeforeSave: false })
-
-    return res
-        .status(200)
-        .json(new ApiResponse(200, {}, "Password changed successfully"))
-})
-
-
-const getCurrentUser = asyncHandler(async (req, res) => {
-    return res
-        .status(200)
-        .json(new ApiResponse(
-            200,
-            req.user,
-            "User fetched successfully"
-        ))
-})
-
-const updateAccountDetails = asyncHandler(async (req, res) => {
-    const { first_name, last_name, email } = req.body
-
-    if (!first_name || !last_name || !email) {
-        throw new ApiError(400, "All fields are required")
-    }
-
-    const user = await User.findByIdAndUpdate(
-        req.user?._id,
-        {
-            $set: {
-                first_name,
-                last_name,
-                email: email
-            }
-        },
-        { new: true }
-
-    ).select("-password")
-
-    return res
-        .status(200)
-        .json(new ApiResponse(200, user, "Account details updated successfully"))
 });
 
-const updateUserAvatar = asyncHandler(async (req, res) => {
-    const avatarLocalPath = req.file?.path
+const refreshAccessTokenuser = asyncHandler(async (req, res) => {
+    const incomingRefreshToken = req.cookies.refreshToken || req.body.refreshToken;
 
-    if (!avatarLocalPath) {
-        throw new ApiError(400, "Avatar file is missing")
+    if (!incomingRefreshToken) {
+        throw new ApiError(401, "Refresh token not found");
     }
 
-    //TODO: delete old image - assignment
+    try {
+       
 
-    const avatar = await uploadOnCloudinary(avatarLocalPath)
+        const decodedToken = jwt.verify( //decodedToken=user
+            incomingRefreshToken,
+            process.env.REFRESH_TOKEN_SECRET
+        );
 
-    if (!avatar.url) {
-        throw new ApiError(400, "Error while uploading on avatar")
+        const user = await User.findById(decodedToken?._id);
 
+       
+        if (!user || !user.refreshToken) {
+            throw new ApiError(401, "User not found or logged out");
+        }
+
+        
+        if (incomingRefreshToken !== user.refreshToken) {
+            throw new ApiError(401, "Refresh token is invalid or reused");
+        }
+
+        
+        const { accessToken, refreshToken: newRefreshToken } = await generateAccessAndRefereshTokens(user._id);
+
+        user.refreshToken = newRefreshToken;
+        await user.save();
+
+        
+        const options = {
+            httpOnly: true,
+            secure: true,
+            sameSite: "strict",
+        };
+
+        res
+            .cookie("accessToken", accessToken, options)
+            .cookie("refreshToken", newRefreshToken, options);
+
+        return res.status(200).json(
+            new ApiResponse(
+                200,
+                {
+                    accessToken,
+                    refreshToken: newRefreshToken,
+                },
+                "Access token refreshed successfully"
+            )
+        );
+
+    } catch (error) {
+        console.error("❌ Refresh Token Error:", error.message);
+        throw new ApiError(401, "Invalid or expired refresh token");
+    }
+});
+
+const logoutUser = asyncHandler(async (req, res) => {
+    try {
+        // 🧼 Remove refreshToken from DB
+        await User.findByIdAndUpdate(
+            req.user._id,
+            {
+                $unset: { refreshToken: 1 }
+            },
+            { new: true }
+        );
+
+        // 🍪 Clear cookies from client
+        res.clearCookie("accessToken", {
+            httpOnly: true,
+            secure: true,
+            sameSite: "strict",
+        });
+
+        res.clearCookie("refreshToken", {
+            httpOnly: true,
+            secure: true,
+            sameSite: "strict",
+        });
+
+        return res.status(200).json(
+            new ApiResponse(200, {}, "User logged out successfully")
+        );
+    } catch (error) {
+        console.error("❌ Logout Error:", error.message);
+        return res.status(500).json(
+            new ApiResponse(500, {}, "Logout failed")
+        );
+    }
+});
+
+const getCurrentUser = asyncHandler(async (req, res) => {
+    const user = await User.findById(req.user._id).select("-refreshToken -password");
+
+    if (!user) {
+        res.status(404);
+        throw new Error("User not found");
     }
 
-    const user = await User.findByIdAndUpdate(
-        req.user?._id,
-        {
-            $set: {
-                avatar: avatar.url
-            }
-        },
-        { new: true }
-    ).select("-password")
-
-    return res
-        .status(200)
-        .json(
-            new ApiResponse(200, user, "Avatar image updated successfully")
-        )
-})
+    return res.status(200).json(
+        new ApiResponse(200, user, "User fetched successfully")
+    );
+});
 
 
-export { registerUser, loginUser, logoutUser, refreshAccessTokenuser, changeCurrentPassword, getCurrentUser, updateAccountDetails, updateUserAvatar }
+//---------------- Fetch User Details --------------------------------
+
+//Order Details
+const getOrders = asyncHandler(async (req, res) => {
+    const orders = await Order.find({ userId: req.user._id });
+    res.json(orders);
+});
+
+//Profile Details
+const getProfile = asyncHandler(async (req, res) => {
+    const user = await User.findById(req.user._id).select("-refreshToken -wishlist -orders");
+    res.json(user);
+});
+
+
+//Wishlist Details
+const getWishlist = asyncHandler(async (req, res) => {
+  const user = await User.findById(req.user._id)
+    .select("-refreshToken")
+    .populate("wishlist");
+  res.json(user.wishlist);
+});
+
+
+export {
+    verifyOTP,
+    completeOnboard,
+    logoutUser,
+    getCurrentUser,
+    refreshAccessTokenuser,
+    getProfile,
+    getOrders,
+    getWishlist
+};

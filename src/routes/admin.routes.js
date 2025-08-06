@@ -8,7 +8,7 @@ import {
 } from "../controllers/admin.controller.js"
 
 import { createProduct, updateProductDetails } from "../controllers/product.controller.js";
-import { verifyadminJWT, authorizeRoles } from "../middlewares/adminauth.middleware.js";
+import { verifyadminJWT, authorizeRoles } from "../middlewares/adminAuth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import { createShipment,  listAvailableCouriers } from "../controllers/shiping.controller.js";
 

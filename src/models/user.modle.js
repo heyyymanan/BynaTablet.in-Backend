@@ -4,9 +4,26 @@ import jwt from "jsonwebtoken"
 
 const userSchema = new mongoose.Schema(
     {
+        userId: {
+            type: String,
+            default: "no uID"
+        },
         avatar: {
-            type: String, 
-            default: "No_Avatar_Defined"
+            type: String,
+            default: null
+        },
+
+        address: {
+            firstname: { type: String, required: false, default: null },
+            lastname: { type: String, required: false, default: null },
+            email: { type: String, required: false, default: null },
+            phone: { type: String, required: false, default: null },
+            fulladdress: { type: String, required: false, default: null },
+            landmark: { type: String },
+            city: { type: String, required: false, default: null },
+            state: { type: String, required: false, default: null },
+            pincode: { type: String, required: false, default: null },
+            country: { type: String, required: false, default: "India" }
         },
 
         first_name: {
@@ -25,39 +42,40 @@ const userSchema = new mongoose.Schema(
 
         email: {
             type: String,
-            unique: [true, "Please Enter Your Email."],
+            unique: true,
             lowercase: true,
-            required: true,
+            sparse: true // allows multiple docs to have no email
         },
 
-        password: {
-            type: String,
-            required: true,
-        },
+
+        wishlist: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Product",
+            }
+        ],
+        orders: [
+            {
+                type: mongoose.Schema.Types.ObjectId,
+                ref: "Order",
+            }
+        ],
+
 
         phone_number: {
-            type: Number,
+            type: String,
             required: true,
+            match: [/^[0-9]{12}$/, "Please provide a valid 12-digit phone number"],
         },
+
 
         refreshToken: {
             type: String
         }
-    }, 
+    },
     { timestamps: true }
 );
 
-
-userSchema.pre("save", async function (next) {
-    if (!this.isModified("password")) return next();
-
-    this.password = await bcrypt.hash(this.password, 10)
-    next()
-})
-
-userSchema.methods.isPasswordCorrect = async function (password) {
-    return await bcrypt.compare(password, this.password)
-}
 
 userSchema.methods.generateAccessToken = function () {
 
@@ -68,7 +86,6 @@ userSchema.methods.generateAccessToken = function () {
             // Payload (From_What_User_Credentials_Token_Is_Made)
 
             _id: this._id,
-            email: this.email,
             first_name: this.first_name,
             last_name: this.last_name
         },
@@ -87,7 +104,6 @@ userSchema.methods.generateRefreshToken = function () {
     return jwt.sign(
         {
             _id: this._id,
-            email: this.email,
             first_name: this.first_name,
             last_name: this.last_name
 

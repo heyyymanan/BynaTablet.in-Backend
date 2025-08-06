@@ -6,13 +6,9 @@ import { StandardCheckoutClient, Env } from 'pg-sdk-node';
 import { StandardCheckoutPayRequest } from 'pg-sdk-node';
 import dotenv from 'dotenv';
 import { sendWhatsappMessage } from './msg91.controller.js';
+import { User } from '../models/user.modle.js';
 dotenv.config();
 
-const generateOrderId = () => {
-    let order_id = "order_" + nanoid();
-    return order_id;
-
-}
 
 const clientId = process.env.CLIENT_ID;
 const clientSecret = process.env.CLIENT_SECRET;
@@ -24,49 +20,67 @@ const phonepeClient = StandardCheckoutClient.getInstance(clientId, clientSecret,
 // Inside your controller
 
 const createOrder = asyncHandler(async (req, res) => {
-    if (!req.body.order_details) {
-        throw new ApiError(400, 'Missing required order details');
-    }
+  if (!req.body.order_details || !req.user) {
+    throw new ApiError(400, 'Missing required order details');
+  }
 
-    let OrderDetails;
-    try {
-        OrderDetails = JSON.parse(req.body.order_details);
-    } catch (err) {
-        throw new ApiError(400, 'Invalid JSON in request body');
-    }
+  let OrderDetails;
+  try {
+    OrderDetails = JSON.parse(req.body.order_details);
+  } catch (err) {
+    throw new ApiError(400, 'Invalid JSON in request body');
+  }
 
-    const {
-        customer_details,
-        orderItems,
-        shippingInfo,
-        paymentMethod,
-        isPaid,
-        paidAt,
-        order_amount,
-        status,
-    } = OrderDetails;
+  const uID = req.user._id;
 
-    // 🧠 Step 1: Create Order in DB
-    let newOrder;
-    try {
-        newOrder = await Order.create({
-            customer_details,
-            orderItems,
-            shippingInfo,
-            paymentMethod,
-            isPaid,
-            paidAt,
-            order_amount,
-            status,
-        });
-    } catch (err) {
-        console.error("❌ DB Order Creation Error:", err);
-        throw new ApiError(500, "Failed to create order in database");
-    }
+  const {
+    customer_details,
+    orderItems,
+    shippingInfo,
+    paymentMethod,
+    isPaid,
+    paidAt,
+    order_amount,
+    status,
+    order_weight
+  } = OrderDetails;
 
-    const createdOrder = await Order.findById(newOrder._id).select(
-        '-orderItems -shippingInfo -customer_details'
+  let newOrder;
+  try {
+    // 🛒 Step 1: Create order
+    newOrder = await Order.create({
+      userId: uID,
+      customer_details,
+      orderItems,
+      shippingInfo,
+      paymentMethod,
+      isPaid,
+      paidAt,
+      order_amount,
+      status,
+      order_weight: null
+    });
+
+    // 🏠 Step 2: Update user's address with shippingInfo
+    await User.findByIdAndUpdate(
+      uID,
+      {
+        $set: {
+          address: shippingInfo
+        }
+      },
+      { new: true }
     );
+
+  } catch (err) {
+    console.error("❌ DB Order Creation Error:", err);
+    throw new ApiError(500, "Failed to create order in database");
+  }
+
+  // ✅ Final Step: Return created order summary
+  const createdOrder = await Order.findById(newOrder._id).select(
+    '-orderItems -shippingInfo -customer_details'
+  );
 
     // 💡 Step 2: Payment Mode Check
     if (paymentMethod === 'COD') {

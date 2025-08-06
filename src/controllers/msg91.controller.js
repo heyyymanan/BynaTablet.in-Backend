@@ -1,3 +1,4 @@
+
 export const sendWhatsappMessage = async (authKey, phoneNumbers, integrated_number, customer_details, orderNum) => {
   const myHeaders = new Headers();
   myHeaders.append("Content-Type", "application/json");
@@ -46,10 +47,13 @@ export const sendWhatsappMessage = async (authKey, phoneNumbers, integrated_numb
   try {
     const response = await fetch("https://api.msg91.com/api/v5/whatsapp/whatsapp-outbound-message/bulk/", requestOptions);
     const result = await response.json(); // parse JSON
-    console.log("✅ WhatsApp message sent:", result);
+    console.log("✅ WhatsApp message sent:");
     return result;
   } catch (error) {
     console.error("❌ Error sending WhatsApp message:", error);
     throw error;
   }
 };
+
+
+

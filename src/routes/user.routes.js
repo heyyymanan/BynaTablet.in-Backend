@@ -1,7 +1,9 @@
 import { Router } from "express";
-import { loginUser, logoutUser, refreshAccessTokenuser, registerUser } from "../controllers/user.controller.js";
+import { loginUser, refreshAccessTokenuser, registerUser } from "../controllers/user2.controller.js";
 import { upload } from "../middlewares/multer.middleware.js"
-import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { isAuthenticated} from "../middlewares/userAuth.middleware.js";
+import { getOrders, getProfile, getWishlist, logoutUser } from "../controllers/user.controller.js";
+import { createOrder } from "../controllers/order.controller.js";
 
 
 
@@ -14,8 +16,16 @@ router.route("/register").post(upload.fields([{ name: "avatar", maxCount: 1 }]),
 router.route("/login").post(loginUser)
 
 //secured routes
-router.route("/logout").post(verifyJWT, logoutUser)
-router.route("/refresh-token").post(refreshAccessTokenuser)
+router.route("/create-order").post(isAuthenticated,createOrder)
+router.route("/profile").get(isAuthenticated, getProfile)
+router.route("/orders").get(isAuthenticated, getOrders)
+router.route("/wishlist").get(isAuthenticated, getWishlist)
+router.route("/logout").post(isAuthenticated, logoutUser)
+
+//unsecured routes
+
+router.route("/refresh-token").get(refreshAccessTokenuser)
+
         
 
 
