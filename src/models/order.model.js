@@ -23,7 +23,7 @@ const OrderSchema = new mongoose.Schema(
       customer_id: { type: String, required: false, default: "" },
       firstname: { type: String, required: true },
       lastname: { type: String, required: true },
-      customer_email: { type: String, required: true },
+      customer_email: { type: String, required: false },
       customer_phone: { type: String, required: true } // for guest orders
     },
     orderItems: [
@@ -43,7 +43,7 @@ const OrderSchema = new mongoose.Schema(
     shippingInfo: {
       firstname: { type: String, required: true },
       lastname: { type: String, required: true },
-      email: { type: String, required: true },
+      email: { type: String, required: false },
       phone: { type: String, required: true },
       fulladdress: { type: String, required: true },
       landmark: { type: String, required: false },

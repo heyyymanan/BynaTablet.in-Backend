@@ -50,6 +50,7 @@ const verifyOTP = asyncHandler(async (req, res) => {
         );
 
         const result = response.data;
+        console.log(result)
 
         if (result && result.type === "success") {
             const mobile = result?.message || result?.data?.message;
