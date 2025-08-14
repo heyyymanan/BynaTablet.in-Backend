@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import bcrypt from "bcrypt"
 import jwt from "jsonwebtoken"
 
 const userSchema = new mongoose.Schema(
@@ -13,18 +12,34 @@ const userSchema = new mongoose.Schema(
             default: null
         },
 
-        address: {
-            firstname: { type: String, required: false, default: null },
-            lastname: { type: String, required: false, default: null },
-            email: { type: String, required: false, default: null },
-            phone: { type: String, required: false, default: null },
-            fulladdress: { type: String, required: false, default: null },
-            landmark: { type: String },
-            city: { type: String, required: false, default: null },
-            state: { type: String, required: false, default: null },
-            pincode: { type: String, required: false, default: null },
-            country: { type: String, required: false, default: "India" }
-        },
+        addresses: [{
+            firstName: { type: String, required: false, default: "" },
+            lastName: { type: String, required: false, default: "" },
+            email: {
+                type: String,
+                required: false,
+                default: "",
+                match: [/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Invalid email format']
+            },
+            phone: {
+                type: String,
+                required: false,
+                default: "",
+            },
+            fullAddress: { type: String, required: false, default: "" },
+            landmark: { type: String, required: false, default: "" },
+            city: { type: String, required: false, default: "" },
+            state: { type: String, required: false, default: "" },
+            pincode: {
+                type: String,
+                required: false,
+                default: "",
+                match: [/^\d{6}$/, 'Invalid Indian pincode']
+            },
+            country: { type: String, required: false, default: "India" },
+            tag: { type: String, enum: ['Home', 'Work', 'Other'], default: 'Home' },
+            isActive: { type: Boolean, default: true },
+        }],
 
         first_name: {
             type: String,

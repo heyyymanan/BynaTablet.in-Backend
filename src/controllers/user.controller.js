@@ -27,13 +27,17 @@ const generateAccessAndRefereshTokens = async (userId) => {
 //---------------- User Login --------------------------------
 
 const verifyOTP = asyncHandler(async (req, res) => {
-    const { token } = req.body;
+    const { token, inituser } = req.body;
+
+
 
     if (!token) {
         res.status(400);
         throw new Error("Missing OTP token");
     }
-
+    
+    inituser.delivery.email = inituser.contact.email
+    
     try {
         const response = await axios.post(
             "https://control.msg91.com/api/v5/widget/verifyAccessToken",
@@ -50,7 +54,7 @@ const verifyOTP = asyncHandler(async (req, res) => {
         );
 
         const result = response.data;
-        console.log(result)
+
 
         if (result && result.type === "success") {
             const mobile = result?.message || result?.data?.message;
@@ -69,16 +73,48 @@ const verifyOTP = asyncHandler(async (req, res) => {
                 user = await User.create({
                     userId: userid,
                     phone_number: mobile,
-                    first_name: `User-${userid}`,
-                    last_name: "undefined",
-                    email: "",
+                    first_name: inituser.delivery.firstName,
+                    last_name: inituser.delivery.lastName,
+                    addresses: [inituser.delivery],
+                    email: inituser.contact.email,
                     orders: [],
                 });
 
-                return ApiResponse.success(res, 200, "User created. Proceed to onboarding.", {
-                    onboardingURL: `/onboarding?userID=${userid}`,
-                    onboarding: true,
-                });
+                if (inituser.cart) {
+
+                    const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(user._id);
+
+                    const options = {
+                        httpOnly: true,
+                        secure: true,
+                        sameSite: "strict",
+                    };
+
+                    res
+                        .cookie("accessToken", accessToken, options)
+                        .cookie("refreshToken", refreshToken, options);
+
+                    return ApiResponse.success(res, 200, "User created. Proceed to onboarding.", {
+                        onboarding: true,
+                    });
+                }
+                else {
+                    const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(user._id);
+
+                    const options = {
+                        httpOnly: true,
+                        secure: true,
+                        sameSite: "strict",
+                    };
+
+                    res
+                        .cookie("accessToken", accessToken, options)
+                        .cookie("refreshToken", refreshToken, options);
+
+                    return ApiResponse.success(res, 200, "User created. Proceed to onboarding.", {
+                        onboarding: true,
+                    });
+                }
             }
 
             // 👉 If user exists, login
@@ -97,12 +133,6 @@ const verifyOTP = asyncHandler(async (req, res) => {
             return ApiResponse.success(res, 200, "OTP verified & user logged in", {
                 user: {
                     _id: user._id,
-                    userId: user.userId,
-                    phone_number: user.phone_number,
-                    first_name: user.first_name,
-                    last_name: user.last_name,
-                    email: user.email,
-                    avatar: user.avatar,
                 },
                 accessToken,
                 refreshToken
@@ -181,7 +211,7 @@ const refreshAccessTokenuser = asyncHandler(async (req, res) => {
     }
 
     try {
-       
+
 
         const decodedToken = jwt.verify( //decodedToken=user
             incomingRefreshToken,
@@ -190,23 +220,23 @@ const refreshAccessTokenuser = asyncHandler(async (req, res) => {
 
         const user = await User.findById(decodedToken?._id);
 
-       
+
         if (!user || !user.refreshToken) {
             throw new ApiError(401, "User not found or logged out");
         }
 
-        
+
         if (incomingRefreshToken !== user.refreshToken) {
             throw new ApiError(401, "Refresh token is invalid or reused");
         }
 
-        
+
         const { accessToken, refreshToken: newRefreshToken } = await generateAccessAndRefereshTokens(user._id);
 
         user.refreshToken = newRefreshToken;
         await user.save();
 
-        
+
         const options = {
             httpOnly: true,
             secure: true,
@@ -300,10 +330,10 @@ const getProfile = asyncHandler(async (req, res) => {
 
 //Wishlist Details
 const getWishlist = asyncHandler(async (req, res) => {
-  const user = await User.findById(req.user._id)
-    .select("-refreshToken")
-    .populate("wishlist");
-  res.json(user.wishlist);
+    const user = await User.findById(req.user._id)
+        .select("-refreshToken")
+        .populate("wishlist");
+    res.json(user.wishlist);
 });
 
 

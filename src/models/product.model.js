@@ -38,7 +38,8 @@ const productSchema = new mongoose.Schema(
 
         category: {
             type: String, // e.g. "hair", "skin", "body"
-            required: false
+            required: false,
+            default:""
         },
 
         dosage: {

@@ -47,7 +47,7 @@ const createOrder = asyncHandler(async (req, res) => {
 
   let newOrder;
   try {
-    // 🛒 Step 1: Create order
+
     newOrder = await Order.create({
       userId: uID,
       customer_details,
@@ -58,19 +58,19 @@ const createOrder = asyncHandler(async (req, res) => {
       paidAt,
       order_amount,
       status,
-      order_weight: null
+      order_weight
     });
 
-    // 🏠 Step 2: Update user's address with shippingInfo
+
     await User.findByIdAndUpdate(
       uID,
       {
-        $set: {
-          address: shippingInfo
-        }
+        $addToSet: { addresses: shippingInfo } // adds only if not duplicate
       },
       { new: true }
     );
+
+
 
   } catch (err) {
     console.error("❌ DB Order Creation Error:", err);
@@ -82,50 +82,50 @@ const createOrder = asyncHandler(async (req, res) => {
     '-orderItems -shippingInfo -customer_details'
   );
 
-    // 💡 Step 2: Payment Mode Check
-    if (paymentMethod === 'COD') {
-        const authKey = process.env.MSG91_AUTH_KEY;
-                    const integrated_number=process.env.integrated_number;
-                    const phoneNumbers = ['91'+createdOrder.customer_details.customer_phone];            
-                    const result=sendWhatsappMessage(authKey, phoneNumbers, integrated_number,createdOrder.customer_details,createdOrder.orderNum);
-                    console.log(result) //send confirmation msg
-        return res.status(201).json({
-            success: true,
-            order: createdOrder,
-        });
+  // 💡 Step 2: Payment Mode Check
+  if (paymentMethod === 'COD') {
+    const authKey = process.env.MSG91_AUTH_KEY;
+    const integrated_number = process.env.integrated_number;
+    const phoneNumbers = ['91' + createdOrder.customer_details.customer_phone];
+    const result = sendWhatsappMessage(authKey, phoneNumbers, integrated_number, createdOrder.customer_details, createdOrder.orderNum);
+    console.log(result) //send confirmation msg
+    return res.status(201).json({
+      success: true,
+      order: createdOrder,
+    });
+  }
+
+  // 💳 Step 3: Online Payment via PhonePe SDK
+  if (paymentMethod === 'Online') {
+
+    try {
+      const redirectUrl = `https://bynatablet.in/payment-pending?orderId=${newOrder.orderId}`;
+      const sdkRequest = StandardCheckoutPayRequest.builder()
+        .merchantOrderId(newOrder.orderId)
+        .amount(order_amount * 100)
+        .redirectUrl(redirectUrl)
+        .build();
+
+      const response = await phonepeClient.pay(sdkRequest);
+
+
+      return res.status(201).json({
+        success: true,
+        message: '🎉 Online Order placed & PhonePe checkout URL created!',
+        order: createdOrder,
+        phonepe_checkout_url: response.redirectUrl,
+      });
+    } catch (err) {
+      console.error("❌ PhonePe SDK Error:", err.message || err);
+      throw new ApiError(500, 'Order saved but failed to create PhonePe checkout session');
     }
-
-    // 💳 Step 3: Online Payment via PhonePe SDK
-    if (paymentMethod === 'Online') {
-      
-        try {
-            const redirectUrl = `https://bynatablet.in/payment-pending?orderId=${newOrder.orderId}`;
-            const sdkRequest = StandardCheckoutPayRequest.builder()
-                .merchantOrderId(newOrder.orderId)
-                .amount(order_amount*100) 
-                .redirectUrl(redirectUrl)
-                .build();
-
-            const response = await phonepeClient.pay(sdkRequest);
-            console.log(response)
-
-            return res.status(201).json({
-                success: true,
-                message: '🎉 Online Order placed & PhonePe checkout URL created!',
-                order: createdOrder,
-                phonepe_checkout_url: response.redirectUrl,
-            });
-        } catch (err) {
-            console.error("❌ PhonePe SDK Error:", err.message || err);
-            throw new ApiError(500, 'Order saved but failed to create PhonePe checkout session');
-        }
-    }
+  }
 });
 
 
 const viewOrder = asyncHandler(async (req, res) => {
 
-    try {
+  try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 20;
     const skip = (page - 1) * limit;
@@ -153,7 +153,7 @@ const viewOrder = asyncHandler(async (req, res) => {
 
 const confirmOrder = asyncHandler(async (req, res) => {
 
-    try {
+  try {
     const { orderId } = req.body;
 
     const order = await Order.find(orderId);
@@ -172,4 +172,4 @@ const confirmOrder = asyncHandler(async (req, res) => {
 
 });
 
-export { createOrder,viewOrder,confirmOrder };
+export { createOrder, viewOrder, confirmOrder };

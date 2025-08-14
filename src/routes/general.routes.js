@@ -2,6 +2,8 @@ import { fetchAllSkus, shopAllProducts, showProductAtHome, showProductPage } fro
 import { confirmOrder, viewOrder } from "../controllers/order.controller.js";
 import { Router } from "express";
 import { completeOnboard, verifyOTP } from "../controllers/user.controller.js";
+import { Test } from "../controllers/tests.controller.js";
+import { listAvailableCouriers } from "../controllers/shiping.controller.js";
 
 const router = Router()
 
@@ -19,6 +21,10 @@ router.route("/fetchsku").get(fetchAllSkus)
 router.route("/view-orders").get(viewOrder)
 
 router.route("/confirm-order").post(confirmOrder)
+
+router.route("/list-available-couriers").post(listAvailableCouriers)
+
+router.route("/test").post(Test)
 
 router.route("/msg91verifyotp").post(verifyOTP)
 

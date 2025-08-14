@@ -41,11 +41,11 @@ const OrderSchema = new mongoose.Schema(
       },
     ],
     shippingInfo: {
-      firstname: { type: String, required: true },
-      lastname: { type: String, required: true },
+      firstName: { type: String, required: true },
+      lastName: { type: String, required: true },
       email: { type: String, required: false },
       phone: { type: String, required: true },
-      fulladdress: { type: String, required: true },
+      fullAddress: { type: String, required: true },
       landmark: { type: String, required: false },
       city: { type: String, required: true },
       state: { type: String, required: true },
@@ -72,6 +72,19 @@ const OrderSchema = new mongoose.Schema(
       type: String,
       default: "Pending",
     },
+    tracking_link: {
+      type: String,
+      default: null,
+    },
+    tracking_id: {
+      type: String,
+      default: null,
+    },
+    shipment_id: {
+      type: String,
+      default: null,
+    },
+
   },
   {
     timestamps: true,

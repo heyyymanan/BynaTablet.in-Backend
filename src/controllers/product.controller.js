@@ -55,36 +55,36 @@ const showProductPage = asyncHandler(async (req, res) => {
   try {
     // Filter the product itself (availability and visibility)
     const filter = { isAvailable: true, isShowing: true };
-  
+
     // Find the product that matches the SKU and product-level filters
     const product = await Product.findOne({
       'variants.sku': sku,
       ...filter
     });
-  
+
     if (!product) {
       return res.status(404).json({ message: 'Product not found or not available/showing' });
     }
-  
+
     // Find the variant with the matching SKU (no filter needed since variants don't have isAvailable/isShowing)
     const variant = product.variants.find(v => v.sku === sku);
-  
+
     if (!variant) {
       return res.status(404).json({ message: 'Variant not found' });
     }
-  
+
     res.status(200).json({
       ...product.toObject(),
       variant
     });
-  
+
   } catch (error) {
     console.error('Error fetching product by SKU:', error);
     res.status(500).json({ message: 'Internal server error' });
   }
-  
 
-  
+
+
 });
 
 
@@ -92,9 +92,9 @@ const showProductAtHome = asyncHandler(async (req, res) => {
 
   try {
     const { tag, limit } = req.query;
-    
 
-    const filter = {isAvailable: true, isShowing: true};
+
+    const filter = { isAvailable: true, isShowing: true };
 
     if (tag) {
       filter.mainPageSection = tag;
@@ -103,10 +103,10 @@ const showProductAtHome = asyncHandler(async (req, res) => {
     const products = await Product.find(filter)
       .limit(parseInt(limit) || 20)
       .sort({ createdAt: -1 })
-      .select("-mainPageSection -isAvailable -isShowing -variants.length -variants.breadth -variants.height -variants.weight -createdAt -updatedAt");
+      .select("-mainPageSection -isAvailable  -variants.length -variants.breadth -variants.height  -createdAt -updatedAt");
 
 
-    
+
 
     res.status(200).json({
       success: true,
@@ -153,7 +153,7 @@ const createProduct = asyncHandler(async (req, res) => {
     isShowing,
     variants
   } = productDetails;
-   // Destructuring
+  // Destructuring
 
 
   const uploadedImageUrls = [];
@@ -168,7 +168,7 @@ const createProduct = asyncHandler(async (req, res) => {
   for (const variant of variants) {
     const existingVariant = await Product.findOne({ "variants.sku": variant.sku });
     if (existingVariant) {
-      throw new ApiResponse .error(409, `Product with SKU ${variant.sku} already exists.`);
+      throw new ApiResponse.error(409, `Product with SKU ${variant.sku} already exists.`);
     }
   }
 
@@ -202,11 +202,11 @@ const fetchAllSkus = asyncHandler(async (req, res) => {
       { 'variants.sku': 1 }
     );
 
-    
+
     const allSkus = products.flatMap(product =>
       product.variants.map(variant => variant.sku)
     );
-    
+
     res.json({ skus: allSkus });
   } catch (error) {
     console.error('Error fetching SKUs:', error);
@@ -216,46 +216,104 @@ const fetchAllSkus = asyncHandler(async (req, res) => {
 
 
 const updateProductDetails = asyncHandler(async (req, res) => {
-  const { sku, name, description, category, price, stock, sizes } = req.body
+  const { sku } = req.body;
+  let parsedProductData;
 
-  // Validate inputs
-  if ([sku, name, description, category].some(item => !item || item.trim() === "") ||
-    [price, stock].some(item => item === undefined || item === null) ||
-    !sizes || sizes.length === 0) {
-    throw new ApiError(400, "All Fields Are Required")
+  // Parse nested product data JSON
+  try {
+    parsedProductData = JSON.parse(req.body.productData || "{}");
+  } catch (err) {
+    throw new ApiError(400, "Invalid productData format — must be JSON");
   }
 
-  // Check for uploaded image
-  let imageLocalPath;
-  if (req.files && Array.isArray(req.files.image) && req.files.image.length > 0) {
-    imageLocalPath = req.files.image[0].path
+  if (!sku) throw new ApiError(400, "SKU is required");
+
+  // Find the product that has this SKU in any variant
+  const product = await Product.findOne({ "variants.sku": sku });
+  if (!product) throw new ApiError(404, "Product not found");
+
+  // ===== Handle image upload =====
+  let uploadedImages = [];
+  if (req.files?.image) {
+    // If received as 'image', just convert to array
+    req.files.image = Array.isArray(req.files.image)
+      ? req.files.image
+      : [req.files.image];
+    for (const file of req.files.image) {
+      const cloud = await uploadOnCloudinary(file.path);
+      uploadedImages.push(cloud.url);
+    }
+  }
+  if (req.files?.images) {
+    for (const file of req.files.images) {
+      const cloud = await uploadOnCloudinary(file.path);
+      uploadedImages.push(cloud.url);
+    }
+  }
+  if (uploadedImages.length > 0) {
+    // Replace images entirely – or you can merge with existing
+    product.images = uploadedImages;
   }
 
-  const image = imageLocalPath ? await uploadOnCloudinary(imageLocalPath) : null
+  // ===== Update top-level product fields =====
+  const topLevelFields = [
+    "name",
+    "company",
+    "short_description",
+    "remedy_for",
+    "key_benefits",
+    "safety_info",
+    "dosage",
+    "category",
+    "mainPageSection",
+    "isAvailable",
+    "isShowing",
+  ];
 
-  const updatedProduct = await Product.findOneAndUpdate(
-    { sku: sku },
-    {
-      $set: {
-        name,
-        description,
-        image: image?.url,
-        category,
-        price,
-        stock,
-        sizes,
+  topLevelFields.forEach((field) => {
+    if (parsedProductData[field] !== undefined) {
+      // Convert comma-separated to array for those fields
+      if (["remedy_for", "key_benefits", "safety_info"].includes(field) && typeof parsedProductData[field] === "string") {
+        product[field] = parsedProductData[field]
+          .split(",")
+          .map((s) => s.trim());
+      } else {
+        product[field] = parsedProductData[field];
       }
-    },
-    { new: true }
-  );
+    }
+  });
 
-  if (!updatedProduct) {
-    throw new ApiError(404, "Product Not Found");
+  // ===== Update variants =====
+  if (Array.isArray(parsedProductData.variants)) {
+    // Strategy: Replace entire variants array (keeps consistent with creation form)
+    product.variants = parsedProductData.variants.map((v) => ({
+      ...v,
+      price: parseFloat(v.price) || 0,
+      stock: parseInt(v.stock) || 0,
+      discount: parseInt(v.discount) || 0,
+    }));
   }
 
-  return ApiResponse.success(res, 200, "Product Updated Successfully", updatedProduct);
+  await product.save();
+
+  return ApiResponse.success(res, 200, "Product updated successfully", product);
+});
+
+const deleteProductBySku = asyncHandler(async (req, res) => {
+  const { sku } = req.params;
+
+  if (!sku) {
+    throw new ApiError(400, "SKU is required");
+  }
+
+  const deleted = await Product.findOneAndDelete({ "variants.sku": sku });
+
+  if (!deleted) {
+    throw new ApiError(404, "Product not found");
+  }
+
+  return ApiResponse.success(res, 200, "Product deleted successfully", deleted);
 });
 
 
-
-export { showProductAtHome,showProductPage, createProduct, updateProductDetails,shopAllProducts,fetchAllSkus }
+export { showProductAtHome, showProductPage, createProduct, updateProductDetails, shopAllProducts, fetchAllSkus, deleteProductBySku }

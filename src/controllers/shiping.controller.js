@@ -1,9 +1,8 @@
 import axios from "axios";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { Order } from "../models/order.model.js";
-import moment from 'moment';
+import { Product } from "../models/product.model.js";
 
-let shipRcktToken;
 
 // Properly await the token generation
 const generateShpRcktToken = async () => {
@@ -28,38 +27,180 @@ const generateShpRcktToken = async () => {
     }
 };
 
+// NEW
 const listAvailableCouriers = asyncHandler(async (req, res) => {
-    // Destructure from req.body
-    // console.log(req.body)
-    const { pickup_postcode, delivery_postcode, cod, weight } = req.body;
-
-    if (!pickup_postcode || !delivery_postcode || !weight) {
-        return res.status(400).json({ message: "Missing required fields" });
-    }
-
-    // Ensure token is generated before request
-    await generateShpRcktToken();
-
     try {
-        const response = await axios({
-            method: 'get',
-            url: `https://apiv2.shiprocket.in/v1/external/courier/serviceability/?pickup_postcode=${pickup_postcode}&delivery_postcode=${delivery_postcode}&weight=${weight}&cod=${cod}`,
+        const { pickup_postcode, delivery_postcode, cod, weight, orderInfo } = req.body;
 
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + shipRcktToken
+        if (!orderInfo || !orderInfo.customer_details || !orderInfo.shippingInfo) {
+            return res.status(400).json({ error: "Invalid request: orderInfo is missing or incomplete" });
+        }
+
+        const dims = await getMaxDimensions(orderInfo.orderItems)
+        
+
+        // Dynamic Envia request body
+        const data = {
+            origin: {
+                number: "",
+                postalCode: pickup_postcode,
+                company: "Shreeji Remedies",
+                name: "Jyoti Mitra Vyas", // Contact person's name (could also map from your DB if needed)
+                email: "shreejiremedies25@gmail.com",
+                phone: "9928077671",
+                country: "IN",
+                street: "Surajpole",
+                district: "other",
+                city: "Udaipur",
+                state: "RJ",
+                category: 1,
+                reference: ""
             },
-        });
-        // console.log(response.data)
-        res.json(response.data);
+            destination: {
+                number: "",
+                postalCode: delivery_postcode,
+                company: orderInfo.customer_details?.firstname || "",
+                name: `${orderInfo.customer_details?.firstname || ""} ${orderInfo.customer_details?.lastname || ""}`,
+                email: orderInfo.customer_details?.customer_email || "noemail@example.com",
+                phone: orderInfo.customer_details?.customer_phone || "",
+                country: "IN",
+                street: orderInfo.shippingInfo?.address || "",
+                district: "other",
+                city: orderInfo.shippingInfo?.city || "",
+                state: indiaStateCodes[orderInfo.shippingInfo.state] || orderInfo.shippingInfo.state,
+                category: 1
+            },
+            packages: [
+                {
+                    type: "box",
+                    content: "Order Items",
+                    amount: orderInfo.orderItems.length,
+                    name: `Order #${orderInfo.orderId}`,
+                    declaredValue: orderInfo.order_amount,
+                    lengthUnit: "CM",
+                    weightUnit: "KG",
+                    weight: parseFloat(weight),
+                    dimensions: {
+                        length: dims.maxLength,
+                        width: dims.maxBreadth,
+                        height: dims.maxHeight
+                    },
+                    additionalServices: [
+                        cod === 1
+                            ? { data: { amount: orderInfo.order_amount || 0 }, service: "cash_on_delivery" }
+                            : null
+                    ].filter(Boolean)
+                }
+            ],
+            settings: {
+                printFormat: "PDF",
+                printSize: "STOCK_4X6",
+                currency: "INR",
+                comments: ""
+            },
+            shipment: {
+                type: 1,
+                import: 0,
+                carrier: "delhivery" // You can later make this dynamic if needed
+            }
+        };
+
+        const response = await axios.post(
+            "https://api-test.envia.com/ship/rate/",
+            data,
+            {
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${process.env.ENVIA_TOKEN}`
+                },
+                maxBodyLength: Infinity
+            }
+        );
+
+        
+
+        res.status(200).json(response.data);
     } catch (error) {
-        console.error("Failed to fetch courier list:", error.message);
-        res.status(500).json({ message: "Failed to fetch courier list", error: error.message });
+        console.error(error.response?.data || error.message);
+        res.status(500).json({ error: error.response?.data || "Server error" });
     }
 });
 
-const createShipment = asyncHandler(async (req, res) => {
 
+const indiaStateCodes = {
+    "Andhra Pradesh": "AP",
+    "Arunachal Pradesh": "AR",
+    "Assam": "AS",
+    "Bihar": "BR",
+    "Chhattisgarh": "CT",
+    "Goa": "GA",
+    "Gujarat": "GJ",
+    "Haryana": "HR",
+    "Himachal Pradesh": "HP",
+    "Jharkhand": "JH",
+    "Karnataka": "KA",
+    "Kerala": "KL",
+    "Madhya Pradesh": "MP",
+    "Maharashtra": "MH",
+    "Manipur": "MN",
+    "Meghalaya": "ML",
+    "Mizoram": "MZ",
+    "Nagaland": "NL",
+    "Odisha": "OR",
+    "Punjab": "PB",
+    "Rajasthan": "RJ",
+    "Sikkim": "SK",
+    "Tamil Nadu": "TN",
+    "Telangana": "TG",
+    "Tripura": "TR",
+    "Uttar Pradesh": "UP",
+    "Uttarakhand": "UT",
+    "West Bengal": "WB",
+    // Union Territories
+    "Andaman and Nicobar Islands": "AN",
+    "Chandigarh": "CH",
+    "Dadra and Nagar Haveli and Daman and Diu": "DN",
+    "Delhi": "DL",
+    "Jammu and Kashmir": "JK",
+    "Ladakh": "LA",
+    "Lakshadweep": "LD",
+    "Puducherry": "PY"
+};
+
+async function getMaxDimensions(orderItems) {
+    let maxLength = 0;
+    let maxBreadth = 0;
+    let maxHeight = 0;
+
+    // Extract all product IDs
+    const productIds = orderItems.map(item => item.productId.$oid || item.productId);
+
+    // Fetch all relevant products in one DB call
+    const products = await Product.find({ _id: { $in: productIds } }).lean();
+
+    for (const item of orderItems) {
+        const product = products.find(p => p._id.toString() === (item.productId.$oid || item.productId).toString());
+        if (!product) continue;
+
+        // Find the correct variant by SKU
+        const variant = product.variants.find(v => v.sku === item.variantSku);
+        if (!variant) continue;
+
+        // Parse numbers from stored strings
+        const length = parseFloat(variant.length);
+        const breadth = parseFloat(variant.breadth);
+        const height = parseFloat(variant.height);
+
+        if (!isNaN(length)) maxLength = Math.max(maxLength, length);
+        if (!isNaN(breadth)) maxBreadth = Math.max(maxBreadth, breadth);
+        if (!isNaN(height)) maxHeight = Math.max(maxHeight, height);
+    }
+
+    return { maxLength, maxBreadth, maxHeight };
+}
+
+
+const createShipment = asyncHandler(async (req, res) => {
     const { selectedOrderId, selectedCourier } = req.body;
 
     if (!selectedOrderId || !selectedCourier) {
@@ -67,75 +208,124 @@ const createShipment = asyncHandler(async (req, res) => {
     }
 
     const order_placer = await Order.findOne({ orderId: selectedOrderId });
-
     if (!order_placer) {
         return res.status(404).json({ success: false, message: "Order not found" });
     }
 
-    const transformedOrderItems = order_placer.orderItems.map(item => ({
-        name: item.name,
-        sku: item.variantSku,              
-        units: item.quantity,              
-        selling_price: item.price.toString(), 
-        discount: "",                      
-        tax: "",                           
-        hsn: ""                        
-    }));
+    // console.log(order_placer.orderItems)
+    const packageDims = await getMaxDimensions(order_placer.orderItems);
 
 
-    const data = JSON.stringify({
-        "order_id": order_placer.orderId,
-        "order_date": moment(order_placer.createdAt).format("YYYY-MM-DD HH:mm"),
-        "pickup_location": "Primary", // hard coded for UDAIPUR
-        "channel_id": "7137935",
-        "billing_customer_name": order_placer.customer_details.firstname,
-        "billing_last_name": order_placer.customer_details.lastname,
-        "billing_address": order_placer.shippingInfo.fulladdress,
-        "billing_address_2": order_placer.shippingInfo.landmark || "",
-        "billing_city": order_placer.shippingInfo.city,
-        "billing_pincode": order_placer.shippingInfo.pincode,
-        "billing_state": order_placer.shippingInfo.state,
-        "billing_country": order_placer.shippingInfo.country,
-        "billing_email": order_placer.customer_details.customer_email,
-        "billing_phone": order_placer.customer_details.customer_phone,
-        "shipping_is_billing": true,
-        "order_items": transformedOrderItems,                         
-        "payment_method": order_placer.paymentMethod,
-        "sub_total": order_placer.order_amount,
 
-        "length": 10,                                                 // FIX THESE !
-        "breadth": 15,                                                //
-        "height": 20,                                                 //
-        "weight": 2.5                                                 //
-    });
 
-    // console.log(data)
-
-    // Ensure token is generated before request
-    await generateShpRcktToken();
-
+    const data = {
+        origin: {
+            name: "Shreeji Remedies",
+            company: "Shreeji Remedies",
+            email: "shreejiremedies@gmail.com",
+            phone: "9928077671",
+            street: "Surajpole",
+            number: "1400",
+            district: "other",
+            city: "Udaipur",
+            state: "RJ",
+            country: "IN",
+            postalCode: "313001",
+            reference: ""
+        },
+        destination: {
+            name: `${order_placer.customer_details.firstname} ${order_placer.customer_details.lastname}`,
+            company: "",
+            email: order_placer.customer_details.customer_email,
+            phone: order_placer.customer_details.customer_phone,
+            street: order_placer.shippingInfo.fulladdress,
+            number: "",
+            district: "other",
+            city: order_placer.shippingInfo.city,
+            state: indiaStateCodes[order_placer.shippingInfo.state] || order_placer.shippingInfo.state,
+            country: "IN",
+            postalCode: order_placer.shippingInfo.pincode,
+            reference: ""
+        },
+        packages: [
+            {
+                content: "Ayurvedic Medicine",
+                amount: 1,
+                type: "box",
+                dimensions: {
+                    length: packageDims.maxLength,
+                    width: packageDims.maxBreadth,
+                    height: packageDims.maxHeight
+                },
+                weight: order_placer.order_weight,
+                insurance: 0,
+                declaredValue: order_placer.order_amount,
+                weightUnit: "KG",
+                lengthUnit: "CM"
+            }
+        ],
+        shipment: {
+            carrier: selectedCourier.carrier,
+            service: selectedCourier.service,
+            type: 1
+        },
+        settings: {
+            printFormat: "PDF",
+            printSize: "STOCK_4X6",
+            comments: "Order from e-commerce"
+        }
+    };
 
     try {
-        const res = await axios({
-            method: 'post',
-            maxBodyLength: Infinity,
-            url: 'https://apiv2.shiprocket.in/v1/external/orders/create/adhoc',
-            headers: {
-                'Content-Type': 'application/json',
-                'Authorization': 'Bearer ' + shipRcktToken
+        const response = await axios.post(
+            `https://api-test.envia.com/ship/generate/`,
+            data,
+            {
+                headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${process.env.ENVIA_TOKEN}`
+                },
+                maxBodyLength: Infinity
+            }
+        );
+
+        // Extract needed info from Envia's response
+        const enviaData = response.data?.data?.[0];
+        if (!enviaData) {
+            return res.status(500).json({
+                message: "No shipment data returned from Envia"
+            });
+        }
+
+        const { shipmentId, trackingNumber, trackUrl } = enviaData;
+
+        // Update the order with shipment info
+        const updatedOrder = await Order.findOneAndUpdate(
+            { orderId: selectedOrderId },
+            {
+                shipment_id: shipmentId,
+                tracking_id: trackingNumber,
+                tracking_link: trackUrl
             },
-            data: data
-        })
+            { new: true }
+        );
 
-        console.log(res.data);
-        // console.log(res.data.data.data);
-
+        // Optionally: return the updated order in response
+        return res.status(200).json({
+            message: "Shipment created and order updated successfully",
+            enviaResponse: enviaData,
+            updatedOrder
+        });
     } catch (error) {
-        console.error("Failed to Create Order", error.message);
-        res.status(500).json({ message: "Failed to Create Order", error: error.message });
+        console.error("Failed to Create Envia Shipment:", error.response?.data || error.message);
+        res.status(500).json({
+            message: "Failed to Create Envia Shipment",
+            error: error.response?.data || error.message
+        });
     }
-
-
 });
+
+
+
 
 export { generateShpRcktToken, listAvailableCouriers, createShipment };

@@ -1,8 +1,6 @@
 import { Router } from "express";
-import { loginUser, refreshAccessTokenuser, registerUser } from "../controllers/user2.controller.js";
-import { upload } from "../middlewares/multer.middleware.js"
 import { isAuthenticated} from "../middlewares/userAuth.middleware.js";
-import { getOrders, getProfile, getWishlist, logoutUser } from "../controllers/user.controller.js";
+import { getOrders, getProfile, getWishlist, logoutUser,refreshAccessTokenuser } from "../controllers/user.controller.js";
 import { createOrder } from "../controllers/order.controller.js";
 
 
@@ -11,9 +9,9 @@ import { createOrder } from "../controllers/order.controller.js";
 const router = Router()
 
 
-router.route("/register").post(upload.fields([{ name: "avatar", maxCount: 1 }]), registerUser)
+// router.route("/register").post(upload.fields([{ name: "avatar", maxCount: 1 }]), registerUser)
 
-router.route("/login").post(loginUser)
+// router.route("/login").post(loginUser)
 
 //secured routes
 router.route("/create-order").post(isAuthenticated,createOrder)
