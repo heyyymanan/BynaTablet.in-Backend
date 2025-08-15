@@ -35,7 +35,7 @@ const verifyOTP = asyncHandler(async (req, res) => {
         res.status(400);
         throw new Error("Missing OTP token");
     }
-
+    if(inituser)
     inituser.delivery.email = inituser.contact.email
 
     try {

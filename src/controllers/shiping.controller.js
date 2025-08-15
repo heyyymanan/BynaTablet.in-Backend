@@ -27,8 +27,8 @@ const generateShpRcktToken = async () => {
     }
 };
 
-// NEW
-const listAvailableCouriers = asyncHandler(async (req, res) => {
+
+const listAvailableCouriersdelhivery = asyncHandler(async (req, res) => {
     try {
         const { pickup_postcode, delivery_postcode, cod, weight, orderInfo } = req.body;
 
@@ -37,7 +37,7 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
         }
 
         const dims = await getMaxDimensions(orderInfo.orderItems)
-        
+
 
         // Dynamic Envia request body
         const data = {
@@ -101,7 +101,7 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
             shipment: {
                 type: 1,
                 import: 0,
-                carrier: "delhivery" // You can later make this dynamic if needed
+                carrier: 'delhivery' // You can later make this dynamic if needed
             }
         };
 
@@ -119,7 +119,115 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
 
         
 
+
+
         res.status(200).json(response.data);
+    } catch (error) {
+        console.error(error.response?.data || error.message);
+        res.status(500).json({ error: error.response?.data || "Server error" });
+    }
+});
+
+const listAvailableCouriers = asyncHandler(async (req, res) => {
+    try {
+        const { pickup_postcode, delivery_postcode, cod, weight, orderInfo } = req.body;
+
+        if (!orderInfo || !orderInfo.customer_details || !orderInfo.shippingInfo) {
+            return res.status(400).json({ error: "Invalid request: orderInfo is missing or incomplete" });
+        }
+
+        const dims = await getMaxDimensions(orderInfo.orderItems);
+        const carriers = ['delhivery', 'bluedart', 'xpressbees'];
+        const results = []; // 📌 store all carrier results
+
+        for (const carrierName of carriers) {
+            const data = {
+                origin: {
+                    number: "",
+                    postalCode: pickup_postcode,
+                    company: "Shreeji Remedies",
+                    name: "Jyoti Mitra Vyas",
+                    email: "shreejiremedies25@gmail.com",
+                    phone: "9928077671",
+                    country: "IN",
+                    street: "Surajpole",
+                    district: "other",
+                    city: "Udaipur",
+                    state: "RJ",
+                    category: 1,
+                    reference: ""
+                },
+                destination: {
+                    number: "",
+                    postalCode: delivery_postcode,
+                    company: orderInfo.customer_details?.firstname || "",
+                    name: `${orderInfo.customer_details?.firstname || ""} ${orderInfo.customer_details?.lastname || ""}`,
+                    email: orderInfo.customer_details?.customer_email || "noemail@example.com",
+                    phone: orderInfo.customer_details?.customer_phone || "",
+                    country: "IN",
+                    street: orderInfo.shippingInfo?.address || "",
+                    district: "other",
+                    city: orderInfo.shippingInfo?.city || "",
+                    state: indiaStateCodes[orderInfo.shippingInfo.state] || orderInfo.shippingInfo.state,
+                    category: 1
+                },
+                packages: [
+                    {
+                        type: "box",
+                        content: "Order Items",
+                        amount: orderInfo.orderItems.length,
+                        name: `Order #${orderInfo.orderId}`,
+                        declaredValue: orderInfo.order_amount,
+                        lengthUnit: "CM",
+                        weightUnit: "KG",
+                        weight: parseFloat(weight),
+                        dimensions: {
+                            length: dims.maxLength,
+                            width: dims.maxBreadth,
+                            height: dims.maxHeight
+                        },
+                        additionalServices: [
+                            cod === 1
+                                ? { data: { amount: orderInfo.order_amount || 0 }, service: "cash_on_delivery" }
+                                : null
+                        ].filter(Boolean)
+                    }
+                ],
+                settings: {
+                    printFormat: "PDF",
+                    printSize: "STOCK_4X6",
+                    currency: "INR",
+                    comments: ""
+                },
+                shipment: {
+                    type: 1,
+                    import: 0,
+                    carrier: carrierName
+                }
+            };
+
+            try {
+                const response = await axios.post(
+                    "https://api-test.envia.com/ship/rate/",
+                    data,
+                    {
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${process.env.ENVIA_TOKEN}`
+                        },
+                        maxBodyLength: Infinity
+                    }
+                );
+
+                results.push(response.data);
+            } catch (error) {
+                console.error(`Error for carrier ${carrierName}:`, error.response?.data || error.message);
+            }
+        }
+
+        // ✅ Send the combined array after loop
+        return res.status(200).json({ meta: "combined_rates", data: results });
+
     } catch (error) {
         console.error(error.response?.data || error.message);
         res.status(500).json({ error: error.response?.data || "Server error" });
@@ -328,4 +436,4 @@ const createShipment = asyncHandler(async (req, res) => {
 
 
 
-export { generateShpRcktToken, listAvailableCouriers, createShipment };
+export { generateShpRcktToken, listAvailableCouriers, createShipment,listAvailableCouriersdelhivery };
