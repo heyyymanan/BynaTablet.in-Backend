@@ -2,6 +2,7 @@ import { Router } from "express";
 import { isAuthenticated} from "../middlewares/userAuth.middleware.js";
 import { getOrders, getProfile, getWishlist, logoutUser,refreshAccessTokenuser } from "../controllers/user.controller.js";
 import { createOrder } from "../controllers/order.controller.js";
+import { addOrUpdateReview } from "../controllers/product.controller.js";
 
 
 
@@ -19,6 +20,7 @@ router.route("/profile").get(isAuthenticated, getProfile)
 router.route("/orders").get(isAuthenticated, getOrders)
 router.route("/wishlist").get(isAuthenticated, getWishlist)
 router.route("/logout").post(isAuthenticated, logoutUser)
+router.route("/review/:productId").post(isAuthenticated, addOrUpdateReview)
 
 //unsecured routes
 

@@ -315,5 +315,71 @@ const deleteProductBySku = asyncHandler(async (req, res) => {
   return ApiResponse.success(res, 200, "Product deleted successfully", deleted);
 });
 
+const addOrUpdateReview = async (req, res) => {
+  try {
+    const { productId } = req.params;
+    let { name, rating, comment } = req.body;
 
-export { showProductAtHome, showProductPage, createProduct, updateProductDetails, shopAllProducts, fetchAllSkus, deleteProductBySku }
+    
+    const userId =req.user._id;
+
+    // Validate fields
+    if (!name || !rating || !comment) {
+      return res.status(400).json({ message: "All fields are required" });
+    }
+
+    rating = Number(rating);
+    if (isNaN(rating) || rating < 1 || rating > 5) {
+      return res.status(400).json({ message: "Rating must be between 1 and 5" });
+    }
+
+    const product = await Product.findById(productId);
+    if (!product) {
+      return res.status(404).json({ message: "Product not found" });
+    }
+
+    // Check if user already reviewed
+    const existingReviewIndex = product.reviews.findIndex(
+      (rev) => rev.userId?.toString() === userId
+    );
+
+    if (existingReviewIndex !== -1) {
+      // Update review
+      product.reviews[existingReviewIndex].comment = comment;
+      product.reviews[existingReviewIndex].rating = rating;
+    } else {
+      // Add new review
+      product.reviews.push({
+        userId,
+        name,
+        rating,
+        comment
+      });
+    }
+
+    // Update average rating safely
+    if (product.reviews.length > 0) {
+      const avg =
+        product.reviews.reduce((acc, item) => item.rating + acc, 0) /
+        product.reviews.length;
+      product.rating = Number(avg.toFixed(1)); // round to 1 decimal
+    } else {
+      product.rating = 0;
+    }
+
+    product.markModified("reviews"); // ensure Mongoose detects subdoc changes
+    await product.save();
+
+    res.status(200).json({
+      message: "Review submitted successfully",
+      product
+    });
+  } catch (error) {
+    console.error("Error adding review:", error);
+    res.status(500).json({ message: "Internal server error" });
+  }
+};
+
+
+
+export { showProductAtHome, showProductPage, createProduct, updateProductDetails, shopAllProducts, fetchAllSkus, deleteProductBySku,addOrUpdateReview }

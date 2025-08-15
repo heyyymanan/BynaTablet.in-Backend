@@ -27,11 +27,11 @@ const productSchema = new mongoose.Schema(
             required: true
         },
         key_benefits: {
-            type: [String], 
+            type: [String],
             required: true
         },
         safety_info: {
-            type: [String], 
+            type: [String],
             required: true
         },
 
@@ -39,11 +39,11 @@ const productSchema = new mongoose.Schema(
         category: {
             type: String, // e.g. "hair", "skin", "body"
             required: false,
-            default:""
+            default: ""
         },
 
         dosage: {
-            type: String, 
+            type: String,
             required: true
         },
 
@@ -88,7 +88,7 @@ const productSchema = new mongoose.Schema(
                     default: 0 // percentage
                 },
                 ingredients: {
-                    type: String, 
+                    type: String,
                     required: true
                 },
             }
@@ -96,7 +96,7 @@ const productSchema = new mongoose.Schema(
 
         mainPageSection: {
             type: [String],
-            default: ['featured','featured']
+            default: ['featured', 'featured']
         },
 
         isAvailable: {
@@ -120,6 +120,10 @@ const productSchema = new mongoose.Schema(
                     type: mongoose.Schema.Types.ObjectId,
                     ref: 'User'
                 },
+                name: { // Added name field for display
+                    type: String,
+                    required: true
+                },
                 comment: String,
                 rating: {
                     type: Number,
@@ -132,6 +136,7 @@ const productSchema = new mongoose.Schema(
                 }
             }
         ]
+
     },
     { timestamps: true }
 );

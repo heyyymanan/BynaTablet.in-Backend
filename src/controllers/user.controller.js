@@ -35,9 +35,9 @@ const verifyOTP = asyncHandler(async (req, res) => {
         res.status(400);
         throw new Error("Missing OTP token");
     }
-    
+
     inituser.delivery.email = inituser.contact.email
-    
+
     try {
         const response = await axios.post(
             "https://control.msg91.com/api/v5/widget/verifyAccessToken",
@@ -54,6 +54,8 @@ const verifyOTP = asyncHandler(async (req, res) => {
         );
 
         const result = response.data;
+
+        
 
 
         if (result && result.type === "success") {
@@ -80,41 +82,22 @@ const verifyOTP = asyncHandler(async (req, res) => {
                     orders: [],
                 });
 
-                if (inituser.cart) {
+                const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(user._id);
 
-                    const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(user._id);
+                const options = {
+                    httpOnly: true,
+                    secure: true,
+                    sameSite: "strict",
+                };
 
-                    const options = {
-                        httpOnly: true,
-                        secure: true,
-                        sameSite: "strict",
-                    };
+                res
+                    .cookie("accessToken", accessToken, options)
+                    .cookie("refreshToken", refreshToken, options);
 
-                    res
-                        .cookie("accessToken", accessToken, options)
-                        .cookie("refreshToken", refreshToken, options);
+                return ApiResponse.success(res, 200, "User created. Proceed to onboarding.", {
+                    onboarding: true,
+                });
 
-                    return ApiResponse.success(res, 200, "User created. Proceed to onboarding.", {
-                        onboarding: true,
-                    });
-                }
-                else {
-                    const { accessToken, refreshToken } = await generateAccessAndRefereshTokens(user._id);
-
-                    const options = {
-                        httpOnly: true,
-                        secure: true,
-                        sameSite: "strict",
-                    };
-
-                    res
-                        .cookie("accessToken", accessToken, options)
-                        .cookie("refreshToken", refreshToken, options);
-
-                    return ApiResponse.success(res, 200, "User created. Proceed to onboarding.", {
-                        onboarding: true,
-                    });
-                }
             }
 
             // 👉 If user exists, login
