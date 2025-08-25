@@ -9,6 +9,9 @@ const allowedOrigins = [
   'https://bynatablet.in',
   'http://localhost:3000',
   'https://localhost:3001',
+  'http://localhost:3001',
+  'http://localhost',
+  'https://localhost',
 
 ];
 

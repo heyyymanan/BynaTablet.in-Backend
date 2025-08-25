@@ -18,8 +18,8 @@ const router = Router()
 // routes
 
 router.post("/register",upload.none(), registerAdmin);
-router.post("/login",upload.none(), loginAdmin);
-router.post("/logout",upload.none(), logoutAdmin);
+router.post("/login", loginAdmin);
+router.route("/logout").post(verifyadminJWT, logoutAdmin);
 router.post("/refresh-token", refreshAccessTokenadmin);
 
 //product

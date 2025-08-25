@@ -43,18 +43,13 @@ export const registerAdmin = asyncHandler(async (req, res) => {
 // Login
 export const loginAdmin = asyncHandler(async (req, res) => {
 
-
   const { email, password } = req.body;
-
-
 
   const user = await Admin.findOne({ email });
 
   if (!user) {
     throw new ApiError(404, "User does not exist")
   }
-
-
 
   const isPasswordValid = await user.comparePassword(password);
 
@@ -70,25 +65,17 @@ export const loginAdmin = asyncHandler(async (req, res) => {
 
   const loggedInUser = await Admin.findById(user._id).select("name role -_id")
 
-  
+  const options = {
+    httpOnly: true,
+    secure: true,
+    sameSite: "strict",
+  };
 
-
-  // send cookies
   res
-    .cookie("refreshToken", refreshToken, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-    })
-    .status(200)
-    .json({ accessToken, loggedInUser });
+    .cookie("accessToken", accessToken, options)
+    .cookie("refreshToken", refreshToken, options);
 
-  // // send success with adminUser data
-  // ApiResponse.success(res, 200, "Login successful", {
-  //   // "accessToken":accessToken,
-  //   "user": loggedInUser,
-  // });
+  ApiResponse.success(res, 200, "Login successful", { loggedInUser })
 });
 
 // Refresh Access Token
@@ -97,31 +84,38 @@ export const loginAdmin = asyncHandler(async (req, res) => {
 
 // Logout
 export const logoutAdmin = asyncHandler(async (req, res) => {
-  const refToken = req.cookies.refreshToken;
+  try {
 
-  // If no token is present, nothing to do
-  if (!refToken) {
-    return res.status(204).json({ message: "No content" });
+    await User.findByIdAndUpdate(
+      req.user._id,
+      {
+        $unset: { refreshToken: 1 }
+      },
+      { new: true }
+    );
+
+
+    res.clearCookie("accessToken", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "strict",
+    });
+
+    res.clearCookie("refreshToken", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "strict",
+    });
+
+    return res.status(200).json(
+      new ApiResponse(200, {}, "User logged out successfully")
+    );
+  } catch (error) {
+    console.error("❌ Logout Error:", error.message);
+    return res.status(500).json(
+      new ApiResponse(500, {}, "Logout failed")
+    );
   }
-
-  // Find user by refresh token
-  const user = await Admin.findOne({ refreshToken: refToken });
-
-  if (user) {
-    user.refreshToken = null;
-    await user.save({ validateBeforeSave: false });
-  }
-
-
-
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: true,
-    sameSite: "none",
-  });
-
-
-  return ApiResponse.success(res, 200, "Logged out successfully");
 });
 
 

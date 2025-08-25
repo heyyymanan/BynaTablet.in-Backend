@@ -386,7 +386,7 @@ const createShipment = asyncHandler(async (req, res) => {
 
     try {
         const response = await axios.post(
-            `https://api-test.envia.com/ship/generate/`,
+            `https://api.envia.com/ship/generate/`,
             data,
             {
                 headers: {

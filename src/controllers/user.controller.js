@@ -249,7 +249,7 @@ const refreshAccessTokenuser = asyncHandler(async (req, res) => {
 
 const logoutUser = asyncHandler(async (req, res) => {
     try {
-        // 🧼 Remove refreshToken from DB
+        
         await User.findByIdAndUpdate(
             req.user._id,
             {
@@ -258,7 +258,7 @@ const logoutUser = asyncHandler(async (req, res) => {
             { new: true }
         );
 
-        // 🍪 Clear cookies from client
+        
         res.clearCookie("accessToken", {
             httpOnly: true,
             secure: true,

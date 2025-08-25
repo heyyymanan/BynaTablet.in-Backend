@@ -7,23 +7,21 @@ import { ApiError } from "../utils/apiErrors.js";
 
 export const verifyadminJWT = (req, res, next) => {
 
-  const authHeader = req.headers.authorization || req.headers.Authorization;
+  console.log(req.cookies)
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    throw new ApiError(401, 'Unauthorized: No token provided');
+  const token = req.cookies.accessToken; // ⬅️ Read from HTTP-only cookie
+
+  if (!token) {
+    return res.status(401).json({ message: "Access denied. No token." });
   }
 
-  const token = authHeader.split(' ')[1];
-
   try {
-    const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
+    const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET); //on decoding -> gets the same credentials from which token was made
 
-    // Attach user to req object for downstream middlewares
     req.user = decoded;
     next();
   } catch (error) {
-    res.status(403).json({ message: "Invalid Token, Maybe Login Again."});
-    throw new ApiError(403, 'Invalid or expired token');
+    return res.status(403).json({ message: "Invalid token", error: error.message });
   }
 };
 

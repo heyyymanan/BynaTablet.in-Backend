@@ -7,13 +7,13 @@ const adminSchema = new mongoose.Schema(
         name: { type: String, required: true, trim: true },
 
         email: { type: String, required: true, unique: true, lowercase: true },
-        
+
         password: { type: String, required: true },
 
         role: { type: String, enum: ["admin", "employee"], default: "employee" },
 
         refreshToken: { type: String }, // store current refresh token
-        
+
     },
     { timestamps: true }
 );
@@ -35,16 +35,16 @@ adminSchema.methods.generateAccessToken = function () {
     return jwt.sign(
         { id: this._id, role: this.role, email: this.email },
         process.env.ACCESS_TOKEN_SECRET,
-        { expiresIn: "1d" }
+        { expiresIn: process.env.ACCESS_TOKEN_EXPIRY }
     );
 };
 
 // Generate Refresh Token
 adminSchema.methods.generateRefreshToken = function () {
     return jwt.sign(
-        { id: this._id },
+        { id: this._id},
         process.env.REFRESH_TOKEN_SECRET,
-        { expiresIn: "7d" }
+        { expiresIn: process.env.REFRESH_TOKEN_EXPIRY }
     );
 };
 
