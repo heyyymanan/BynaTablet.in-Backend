@@ -208,7 +208,7 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
 
             try {
                 const response = await axios.post(
-                    "https://api-test.envia.com/ship/rate/",
+                    "https://api.envia.com/ship/rate/",
                     data,
                     {
                         headers: {
