@@ -101,13 +101,13 @@ export const logoutAdmin = asyncHandler(async (req, res) => {
     res.clearCookie("accessToken", {
       httpOnly: true,
       secure: true,
-      sameSite: env=="dev"?"None":"strict",
+      sameSite: "None",
     });
 
     res.clearCookie("refreshToken", {
       httpOnly: true,
       secure: true,
-      sameSite: env=="dev"?"None":"strict",
+      sameSite: "None",
     });
 
     return res.status(200).json(
