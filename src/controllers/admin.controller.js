@@ -70,7 +70,7 @@ export const loginAdmin = asyncHandler(async (req, res) => {
 
   const options = {
     httpOnly: true,
-    secure: true,
+    secure: false,
     sameSite:"None",
     domain:".bynatablet.in",
   };
