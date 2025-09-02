@@ -7,16 +7,15 @@ import { ApiError } from "../utils/apiErrors.js";
 
 export const verifyadminJWT = (req, res, next) => {
 
-  console.log(req.cookies)
 
-  const token = req.cookies.accessToken; // ⬅️ Read from HTTP-only cookie
+  const token = req.cookies.refreshToken; 
 
   if (!token) {
     return res.status(401).json({ message: "Access denied. No token." });
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET); //on decoding -> gets the same credentials from which token was made
+    const decoded = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET); //on decoding -> gets the same credentials from which token was made
 
     req.user = decoded;
     next();

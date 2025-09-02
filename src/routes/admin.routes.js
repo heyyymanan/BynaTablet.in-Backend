@@ -14,7 +14,6 @@ import { createShipment,  listAvailableCouriers } from "../controllers/shiping.c
 
 const router = Router()
 
-
 // routes
 
 router.post("/register",upload.none(), registerAdmin);
@@ -29,7 +28,7 @@ router.post("/update-product",upload.fields([{ name: "image", maxCount: 1 }]),ve
 
 router.delete("/delete-product/:sku",verifyadminJWT, authorizeRoles("admin"), deleteProductBySku);
 
-//SHIP_ROCKET
+//SHIPMENT
 router.post("/list-available-couriers",upload.none(),verifyadminJWT, authorizeRoles("admin"), listAvailableCouriers);
 router.post("/create-shipment",upload.none(),verifyadminJWT, authorizeRoles("admin"), createShipment);
 

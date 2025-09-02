@@ -4,6 +4,9 @@ import { ApiError } from "../utils/apiErrors.js";
 import ApiResponse from "../utils/apiResponse.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
+import { User } from "../models/user.modle.js";
+
+const env = process.env.NODE_ENV;
 
 
 // Register
@@ -68,14 +71,14 @@ export const loginAdmin = asyncHandler(async (req, res) => {
   const options = {
     httpOnly: true,
     secure: true,
-    sameSite: "strict",
+    sameSite: env=="dev"?"None":"strict",
   };
 
   res
     .cookie("accessToken", accessToken, options)
     .cookie("refreshToken", refreshToken, options);
 
-  ApiResponse.success(res, 200, "Login successful", { loggedInUser })
+  return ApiResponse.success(res, 200, "Login successful", { loggedInUser }); 
 });
 
 // Refresh Access Token
@@ -98,13 +101,13 @@ export const logoutAdmin = asyncHandler(async (req, res) => {
     res.clearCookie("accessToken", {
       httpOnly: true,
       secure: true,
-      sameSite: "strict",
+      sameSite: env=="dev"?"None":"strict",
     });
 
     res.clearCookie("refreshToken", {
       httpOnly: true,
       secure: true,
-      sameSite: "strict",
+      sameSite: env=="dev"?"None":"strict",
     });
 
     return res.status(200).json(

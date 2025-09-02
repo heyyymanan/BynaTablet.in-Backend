@@ -42,7 +42,7 @@ adminSchema.methods.generateAccessToken = function () {
 // Generate Refresh Token
 adminSchema.methods.generateRefreshToken = function () {
     return jwt.sign(
-        { id: this._id},
+        { id: this._id,role: this.role},
         process.env.REFRESH_TOKEN_SECRET,
         { expiresIn: process.env.REFRESH_TOKEN_EXPIRY }
     );

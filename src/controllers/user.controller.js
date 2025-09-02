@@ -6,6 +6,8 @@ import ApiResponse from "../utils/apiResponse.js";
 import { nanoid } from "nanoid/non-secure";
 import { Order } from "../models/order.model.js";
 
+const env = process.env.NODE_ENV;
+
 // Util: Generate Access Token
 const generateAccessAndRefereshTokens = async (userId) => {
     try {
@@ -87,7 +89,7 @@ const verifyOTP = asyncHandler(async (req, res) => {
                 const options = {
                     httpOnly: true,
                     secure: true,
-                    sameSite: "strict",
+                    sameSite: env=="dev"?"None":"strict",
                 };
 
                 res
@@ -106,7 +108,7 @@ const verifyOTP = asyncHandler(async (req, res) => {
             const options = {
                 httpOnly: true,
                 secure: true,
-                sameSite: "strict",
+                sameSite: env=="dev"?"None":"strict",
             };
 
             res
@@ -223,7 +225,7 @@ const refreshAccessTokenuser = asyncHandler(async (req, res) => {
         const options = {
             httpOnly: true,
             secure: true,
-            sameSite: "strict",
+            sameSite: env=="dev"?"None":"strict",
         };
 
         res
@@ -262,13 +264,13 @@ const logoutUser = asyncHandler(async (req, res) => {
         res.clearCookie("accessToken", {
             httpOnly: true,
             secure: true,
-            sameSite: "strict",
+            sameSite: env=="dev"?"None":"strict",
         });
 
         res.clearCookie("refreshToken", {
             httpOnly: true,
             secure: true,
-            sameSite: "strict",
+            sameSite: env=="dev"?"None":"strict",
         });
 
         return res.status(200).json(
