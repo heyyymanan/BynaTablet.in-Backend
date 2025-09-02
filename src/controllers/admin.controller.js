@@ -71,7 +71,7 @@ export const loginAdmin = asyncHandler(async (req, res) => {
   const options = {
     httpOnly: true,
     secure: true,
-    sameSite: env=="dev"?"None":"strict",
+    sameSite:"None",
   };
 
   res
