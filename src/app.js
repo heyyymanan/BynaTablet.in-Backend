@@ -28,11 +28,17 @@ app.use(cors({
 
 app.use((req, res, next) => {
   console.log("RAW COOKIE HEADER:", req.headers.cookie);
-  res.send({ cookie: req.headers.cookie }) // 🔎 raw cookies
+  // res.send({ cookie: req.headers.cookie }) // 🔎 raw cookies
   next();
 });
 
 app.use(cookieParser());
+
+app.use((req, res, next) => {
+  console.log("after parsing COOKIE HEADER:", req.headers.cookie);
+  res.send({ cookie: req.cookies }) // 🔎 raw cookies
+  next();
+});
 
 app.use(express.json({limit:"16kb"}));
 
