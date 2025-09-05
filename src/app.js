@@ -26,20 +26,12 @@ app.use(cors({
   credentials: true
 }));
 
-// Log raw cookie header (before parsing)
-app.use((req, res, next) => {
-  console.log("RAW COOKIE HEADER:", req.headers.cookie);
-  next();
-});
+
 
 // Parse cookies
 app.use(cookieParser());
 
-// Log parsed cookies (after parsing)
-app.use((req, res, next) => {
-  console.log("PARSED COOKIES:", req.cookies);
-  next();
-});
+
 
 app.use(express.json({limit:"16kb"}));
 
