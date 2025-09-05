@@ -18,7 +18,7 @@ const router = Router()
 
 router.post("/register",upload.none(), registerAdmin);
 router.post("/login", loginAdmin);
-router.route("/logout").post(verifyadminJWT, logoutAdmin);
+router.post("/logout",verifyadminJWT, logoutAdmin);
 router.post("/refresh-token", refreshAccessTokenadmin);
 
 //product
