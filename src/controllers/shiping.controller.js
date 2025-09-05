@@ -150,7 +150,7 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
                     email: "shreejiremedies25@gmail.com",
                     phone: "9928077671",
                     country: "IN",
-                    street: "Surajpole",
+                    street: "37, Gyan Marg, Near RMV School, Surajpole,",
                     district: "other",
                     city: "Udaipur",
                     state: "RJ",
