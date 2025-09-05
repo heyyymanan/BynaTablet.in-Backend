@@ -26,6 +26,12 @@ app.use(cors({
   credentials: true
 }));
 
+app.use((req, res, next) => {
+  console.log("RAW COOKIE HEADER:", req.headers.cookie);
+  res.send({ cookie: req.headers.cookie }) // 🔎 raw cookies
+  next();
+});
+
 app.use(cookieParser());
 
 app.use(express.json({limit:"16kb"}));
