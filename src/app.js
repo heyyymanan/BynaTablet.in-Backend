@@ -17,7 +17,7 @@ const allowedOrigins = [
 
 app.use(cors({
   origin: function (origin, callback) {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || /\.bynatablet\.in$/.test(origin) || !origin) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS: ' + origin));
