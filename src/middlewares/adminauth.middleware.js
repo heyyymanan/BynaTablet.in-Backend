@@ -7,7 +7,7 @@ import { ApiError } from "../utils/apiErrors.js";
 
 export const verifyadminJWT = (req, res, next) => {
 
-  console.log(req.cookies)
+  res.json({ debugCookies: req.cookies });
 
   const token = req.cookies.accessToken || req.headers['authorization']?.split(' ')[1];
 
