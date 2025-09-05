@@ -7,13 +7,12 @@ import { ApiError } from "../utils/apiErrors.js";
 
 export const verifyadminJWT = (req, res, next) => {
 
-  console.log("MID COOKIES:", req.cookies);
-  const token = req.cookies.refreshToken || req.headers['authorization']?.split(' ')[1];
+  const token = req.cookies.refreshToken ;
   
   if (!token) {
     
     console.log("Token Not Recieved - AdminAuthMidddleware")
-    return res.status(401).json({ message: "Access denied. No token.", debugCookies: req.cookies  });
+    return res.status(401).json({ message: "Access denied. No token."  });
   }
 
   try {
