@@ -19,6 +19,7 @@ export const verifyadminJWT = (req, res, next) => {
     const decoded = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET); //on decoding -> gets the same credentials from which token was made
 
     req.user = decoded;
+    console.log("decoded",decoded)
     next();
   } catch (error) {
     return res.status(403).json({ message: "Invalid token", error: error.message });
@@ -29,7 +30,8 @@ export const verifyadminJWT = (req, res, next) => {
 // Role-based access control
 export const authorizeRoles = (...allowedRoles) => {
   return (req, res, next) => {
-    const user = req.user; // ✅ comes from JWT middleware
+    const user = req.user;
+    console.log("req.user",req.user) // ✅ comes from JWT middleware
 
 
 
