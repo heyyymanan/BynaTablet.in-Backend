@@ -26,17 +26,18 @@ app.use(cors({
   credentials: true
 }));
 
+// Log raw cookie header (before parsing)
 app.use((req, res, next) => {
   console.log("RAW COOKIE HEADER:", req.headers.cookie);
-  // res.send({ cookie: req.headers.cookie }) // 🔎 raw cookies
   next();
 });
 
+// Parse cookies
 app.use(cookieParser());
 
+// Log parsed cookies (after parsing)
 app.use((req, res, next) => {
-  console.log("after parsing COOKIE HEADER:", req.headers.cookie);
-  res.send({ cookie: req.cookies,req: req }) // 🔎 raw cookies
+  console.log("PARSED COOKIES:", req.cookies);
   next();
 });
 
