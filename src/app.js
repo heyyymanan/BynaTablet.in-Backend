@@ -36,7 +36,7 @@ app.use(cookieParser());
 
 app.use((req, res, next) => {
   console.log("after parsing COOKIE HEADER:", req.headers.cookie);
-  res.send({ cookie: req.cookies }) // 🔎 raw cookies
+  res.send({ cookie: req.cookies,req: req }) // 🔎 raw cookies
   next();
 });
 
