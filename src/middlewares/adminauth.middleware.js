@@ -9,7 +9,7 @@ export const verifyadminJWT = (req, res, next) => {
 
   console.log(req.cookies)
 
-  const token = req.cookies.refreshToken;
+  const token = req.cookies.accessToken || req.headers['authorization']?.split(' ')[1];
 
   if (!token) {
 
