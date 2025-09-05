@@ -13,8 +13,8 @@ export const verifyadminJWT = (req, res, next) => {
   if (!token) {
     
     console.log("Token Not Recieved - AdminAuthMidddleware")
-    res.json({ debugCookies: req.cookies });
-    return res.status(401).json({ message: "Access denied. No token." });
+    res.json();
+    return res.status(401).json({ message: "Access denied. No token.", debugCookies: req.cookies  });
   }
 
   try {
