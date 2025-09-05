@@ -103,12 +103,14 @@ export const logoutAdmin = asyncHandler(async (req, res) => {
       httpOnly: true,
       secure: true,
       sameSite: "None",
+      domain: ".bynatablet.in"
     });
 
     res.clearCookie("refreshToken", {
       httpOnly: true,
       secure: true,
       sameSite: "None",
+      domain: ".bynatablet.in"
     });
 
     return res.status(200).json(
