@@ -12,7 +12,6 @@ const allowedOrigins = [
   'http://localhost:3001',
   'http://localhost',
   'https://localhost',
-  '.bynatablet.in',
 
 ];
 
@@ -21,10 +20,10 @@ app.use(cors({
     if (!origin || allowedOrigins.includes(origin)) {
       callback(null, true);
     } else {
-      callback(new Error('Not allowed by CORS'));
+      callback(new Error('Not allowed by CORS: ' + origin));
     }
   },
-  credentials: true // if using cookies
+  credentials: true
 }));
 
 app.use(cookieParser());
@@ -34,6 +33,8 @@ app.use(express.json({limit:"16kb"}));
 app.use(express.urlencoded({ extended: true }));
 
 app.use(express.static("public"));
+
+
 
 // genralRoutes
 import generalRouter from './routes/general.routes.js'
