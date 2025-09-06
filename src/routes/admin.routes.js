@@ -4,7 +4,8 @@ import {
     registerAdmin,
     loginAdmin,
     refreshAccessTokenadmin,
-    logoutAdmin
+    logoutAdmin,
+    updateDb
 } from "../controllers/admin.controller.js"
 
 import { createProduct, deleteProductBySku, updateProductDetails } from "../controllers/product.controller.js";
@@ -31,6 +32,8 @@ router.delete("/delete-product/:sku",verifyadminJWT, authorizeRoles("admin"), de
 //SHIPMENT
 router.post("/list-available-couriers",upload.none(),verifyadminJWT, authorizeRoles("admin"), listAvailableCouriers);
 router.post("/create-shipment",upload.none(),verifyadminJWT, authorizeRoles("admin"), createShipment);
+
+router.post("/update-db",verifyadminJWT,authorizeRoles("admin"),updateDb)
 
 
 

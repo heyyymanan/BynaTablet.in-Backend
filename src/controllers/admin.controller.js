@@ -5,6 +5,7 @@ import ApiResponse from "../utils/apiResponse.js";
 import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { User } from "../models/user.modle.js";
+import { Order } from "../models/order.model.js";
 
 const env = process.env.NODE_ENV;
 
@@ -71,15 +72,15 @@ export const loginAdmin = asyncHandler(async (req, res) => {
   const options = {
     httpOnly: true,
     secure: true,
-    sameSite:"None",
-    domain:env=="dev"?"":'.bynatablet.in',
+    sameSite: "None",
+    domain: env == "dev" ? "" : '.bynatablet.in',
   };
 
   res
     .cookie("accessToken", accessToken, options)
     .cookie("refreshToken", refreshToken, options);
 
-  return ApiResponse.success(res, 200, "Login successful", { loggedInUser }); 
+  return ApiResponse.success(res, 200, "Login successful", { loggedInUser });
 });
 
 // Refresh Access Token
@@ -146,3 +147,24 @@ export const refreshAccessTokenadmin = asyncHandler(async (req, res) => {
     throw new ApiError(403, "Refresh token expired or invalid");
   }
 });
+
+export const updateDb = asyncHandler(async (req, res) => {
+  const { SelectedOrderID } = req.body;
+
+  try {
+    const updatedOrder = await Order.findOneAndUpdate(
+      {orderId:SelectedOrderID},
+      { $set: { status: 'In-Transit' } },
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedOrder) {
+      return ApiResponse.error(res, 404, "Order not found");
+    }
+
+    return ApiResponse.success(res, 200, "Order Status Successfully Updated", updatedOrder);
+  } catch (err) {
+    return ApiResponse.error(res, 500, "Failed To Update Order Status", err);
+  }
+});
+
