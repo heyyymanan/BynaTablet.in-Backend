@@ -5,6 +5,7 @@ import { User } from "../models/user.modle.js";
 import ApiResponse from "../utils/apiResponse.js";
 import { nanoid } from "nanoid/non-secure";
 import { Order } from "../models/order.model.js";
+import { ApiError } from "../utils/apiErrors.js";
 
 const env = process.env.NODE_ENV;
 
