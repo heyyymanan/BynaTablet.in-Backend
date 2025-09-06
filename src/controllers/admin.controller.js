@@ -6,6 +6,7 @@ import bcrypt from "bcrypt";
 import jwt from "jsonwebtoken";
 import { User } from "../models/user.modle.js";
 import { Order } from "../models/order.model.js";
+import { Product } from "../models/product.model.js";
 
 const env = process.env.NODE_ENV;
 
@@ -153,7 +154,7 @@ export const updateDb = asyncHandler(async (req, res) => {
 
   try {
     const updatedOrder = await Order.findOneAndUpdate(
-      {orderId:SelectedOrderID},
+      { orderId: SelectedOrderID },
       { $set: { status: 'In-Transit' } },
       { new: true, runValidators: true }
     );
@@ -167,4 +168,55 @@ export const updateDb = asyncHandler(async (req, res) => {
     return ApiResponse.error(res, 500, "Failed To Update Order Status", err);
   }
 });
+
+export const fetchAllSkusAdmin = asyncHandler(async (req, res) => {
+  try {
+    // ✅ Use projection, not filter
+    const products = await Product.find({}, { 'variants.sku': 1, _id: 0 });
+
+    // Flatten all variant SKUs into one array
+    const allSkus = products.flatMap(product =>
+      product.variants.map(variant => variant.sku)
+    );
+
+    res.json({ skus: allSkus });
+  } catch (error) {
+    console.error('Error fetching SKUs:', error);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
+export const getProductDetails = asyncHandler(async (req, res) => {
+  const { sku } = req.params;
+
+  try {
+    // Find product containing the variant
+    const product = await Product.findOne(
+      { 'variants.sku': sku }
+    );
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    // Extract the matching variant
+    const variant = product.variants.find(v => v.sku === sku);
+
+    if (!variant) {
+      return res.status(404).json({ message: 'Variant not found' });
+    }
+
+    // Return product data but override variants with just the matched one
+    const productObj = product.toObject();
+    productObj.variants = [variant];
+
+    res.status(200).json(productObj);
+
+  } catch (error) {
+    console.error('Error fetching product by SKU:', error);
+    res.status(500).json({ message: 'Internal server error' });
+  }
+});
+
+
 
