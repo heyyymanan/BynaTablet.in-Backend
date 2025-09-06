@@ -90,13 +90,13 @@ export const loginAdmin = asyncHandler(async (req, res) => {
 export const logoutAdmin = asyncHandler(async (req, res) => {
   try {
 
-    await User.findByIdAndUpdate(
-      req.user._id,
-      {
-        $unset: { refreshToken: 1 }
-      },
-      { new: true }
-    );
+    // await User.findByIdAndUpdate(
+    //   req.user._id,
+    //   {
+    //     $unset: { refreshToken: 1 }
+    //   },
+    //   { new: true }
+    // );
 
 
     res.clearCookie("accessToken", {

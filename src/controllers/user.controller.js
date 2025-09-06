@@ -252,13 +252,13 @@ const refreshAccessTokenuser = asyncHandler(async (req, res) => {
 const logoutUser = asyncHandler(async (req, res) => {
     try {
         
-        await User.findByIdAndUpdate(
-            req.user._id,
-            {
-                $unset: { refreshToken: 1 }
-            },
-            { new: true }
-        );
+        // await User.findByIdAndUpdate(
+        //     req.user._id,
+        //     {
+        //         $unset: { refreshToken: 1 }
+        //     },
+        //     { new: true }
+        // );
 
         
         res.clearCookie("accessToken", {

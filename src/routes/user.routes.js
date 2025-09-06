@@ -19,7 +19,7 @@ router.route("/create-order").post(isAuthenticated,createOrder)
 router.route("/profile").get(isAuthenticated, getProfile)
 router.route("/orders").get(isAuthenticated, getOrders)
 router.route("/wishlist").get(isAuthenticated, getWishlist)
-router.route("/logout").post(isAuthenticated, logoutUser)
+router.route("/logout").post( logoutUser)
 router.route("/review/:productId").post(isAuthenticated, addOrUpdateReview)
 
 //unsecured routes
