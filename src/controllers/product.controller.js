@@ -125,6 +125,7 @@ const showProductAtHome = asyncHandler(async (req, res) => {
 
 const createProduct = asyncHandler(async (req, res) => {
 
+
   if (!req.body.product_details) {
     throw new ApiError(400, "Missing required product or user data");
   }

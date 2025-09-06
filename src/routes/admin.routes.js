@@ -24,8 +24,8 @@ router.post("/refresh-token", refreshAccessTokenadmin);
 
 //product
 
-router.post("/create-product",upload.array("images"),verifyadminJWT, authorizeRoles("admin"), createProduct);
-router.post("/update-product",upload.fields([{ name: "image", maxCount: 1 }]),verifyadminJWT, authorizeRoles("admin"), updateProductDetails);
+router.post("/create-product",upload.fields([{ name: "images", maxCount: 5 }]),verifyadminJWT, authorizeRoles("admin"), createProduct);
+router.post("/update-product",upload.fields([{ name: "image", maxCount: 5 }]),verifyadminJWT, authorizeRoles("admin"), updateProductDetails);
 
 router.delete("/delete-product/:sku",verifyadminJWT, authorizeRoles("admin"), deleteProductBySku);
 
