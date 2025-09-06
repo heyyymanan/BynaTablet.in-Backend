@@ -168,7 +168,7 @@ const createProduct = asyncHandler(async (req, res) => {
   for (const variant of variants) {
     const existingVariant = await Product.findOne({ "variants.sku": variant.sku });
     if (existingVariant) {
-      throw new ApiResponse.error(409, `Product with SKU ${variant.sku} already exists.`);
+      throw new ApiError(409, `Product with SKU ${variant.sku} already exists.`);
     }
   }
 
