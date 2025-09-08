@@ -138,7 +138,7 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
 
         const dims = await getMaxDimensions(orderInfo.orderItems);
         const carriers = ['delhivery', 'bluedart', 'xpressbees'];
-        const results = []; 
+        const results = [];
 
         for (const carrierName of carriers) {
             const data = {
@@ -206,7 +206,7 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
             };
 
             try {
-                
+
                 const response = await axios.post(
                     "https://api.envia.com/ship/rate/",
                     data,
@@ -437,8 +437,32 @@ const createShipment = asyncHandler(async (req, res) => {
     }
 });
 
+const updateOrderStatus = asyncHandler(async (req, res) => {
+    try {
+        const shipments_arr = req.body.data.map(shipment => ({
+            trackNo: shipment.tracking_number,
+            status: shipment.status
+        }));
+
+         await Promise.all(
+            shipments_arr.map(shipment =>
+                Order.findOneAndUpdate(
+                    { tracking_id: shipment.trackNo },
+                    { $set: { status: shipment.status } }
+                )
+            )
+        );
+        
+
+        res.sendStatus(200); // respond after processing
+    } catch (err) {
+        console.error("Webhook error:", err);
+        res.sendStatus(500);
+    }
+});
 
 
 
 
-export { generateShpRcktToken, listAvailableCouriers, createShipment, listAvailableCouriersdelhivery };
+
+export { generateShpRcktToken, listAvailableCouriers, createShipment, listAvailableCouriersdelhivery, updateOrderStatus };
