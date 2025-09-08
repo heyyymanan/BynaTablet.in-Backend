@@ -31,6 +31,8 @@ const createOrder = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Invalid JSON in request body');
   }
 
+  const iscod = OrderDetails.paymentMethod==="COD"?"true":"false";
+
   const uID = req.user._id;
 
   const {
@@ -54,6 +56,7 @@ const createOrder = asyncHandler(async (req, res) => {
       orderItems,
       shippingInfo,
       paymentMethod,
+      isCOD : iscod,
       isPaid,
       paidAt,
       order_amount,

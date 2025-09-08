@@ -117,7 +117,7 @@ const listAvailableCouriersdelhivery = asyncHandler(async (req, res) => {
             }
         );
 
-        
+
 
 
 
@@ -138,7 +138,7 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
 
         const dims = await getMaxDimensions(orderInfo.orderItems);
         const carriers = ['delhivery', 'bluedart', 'xpressbees'];
-        const results = []; // 📌 store all carrier results
+        const results = []; 
 
         for (const carrierName of carriers) {
             const data = {
@@ -187,8 +187,7 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
                             height: dims.maxHeight
                         },
                         additionalServices: [
-                            cod === 1
-                                ? { data: { amount: orderInfo.order_amount || 0 }, service: "cash_on_delivery" }
+                            cod ? { data: { amount: orderInfo.order_amount || 0 }, service: "cash_on_delivery" }
                                 : null
                         ].filter(Boolean)
                     }
@@ -207,6 +206,7 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
             };
 
             try {
+                
                 const response = await axios.post(
                     "https://api.envia.com/ship/rate/",
                     data,
@@ -320,7 +320,7 @@ const createShipment = asyncHandler(async (req, res) => {
         return res.status(404).json({ success: false, message: "Order not found" });
     }
 
-    // console.log(order_placer.orderItems)
+    // console.log(order_placer)
     const packageDims = await getMaxDimensions(order_placer.orderItems);
 
 
@@ -358,13 +358,17 @@ const createShipment = asyncHandler(async (req, res) => {
         packages: [
             {
                 content: "Ayurvedic Medicine",
-                amount: 1,
+                amount: order_placer.orderItems.length,
                 type: "box",
                 dimensions: {
                     length: packageDims.maxLength,
                     width: packageDims.maxBreadth,
                     height: packageDims.maxHeight
                 },
+                additionalServices: [
+                    order_placer.isCOD ? { data: { amount: order_placer.order_amount || 0 }, service: "cash_on_delivery" }
+                        : null
+                ].filter(Boolean),
                 weight: order_placer.order_weight,
                 insurance: 0,
                 declaredValue: order_placer.order_amount,
@@ -437,4 +441,4 @@ const createShipment = asyncHandler(async (req, res) => {
 
 
 
-export { generateShpRcktToken, listAvailableCouriers, createShipment,listAvailableCouriersdelhivery };
+export { generateShpRcktToken, listAvailableCouriers, createShipment, listAvailableCouriersdelhivery };

@@ -57,6 +57,10 @@ const OrderSchema = new mongoose.Schema(
       required: true,
       enum: ["COD", "Online"],
     },
+    isCOD: {
+      type: Boolean,
+      default: false,
+    },
     isPaid: {
       type: Boolean,
       default: false,
