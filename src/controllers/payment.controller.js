@@ -56,8 +56,6 @@ const verifyPayment = asyncHandler(async (req, res) => {
         }
 
         else if (paymentState === "PENDING") {
-            order.status = "Payment Pending";
-            await order.save();
 
             if (raw === "true") {
                 return res.status(200).json({ paymentStatus: "PENDING", orderId: merchantOrderId });
@@ -67,8 +65,8 @@ const verifyPayment = asyncHandler(async (req, res) => {
         }
 
         else {
-            order.status = "Failed";
-            await order.save();
+            
+            await order.deleteOne(); 
 
             if (raw === "true") {
                 return res.status(200).json({ paymentStatus: "FAILED", orderId: merchantOrderId });
