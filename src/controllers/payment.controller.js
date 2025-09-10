@@ -38,7 +38,6 @@ const verifyPayment = asyncHandler(async (req, res) => {
         if (paymentState === "COMPLETED") {
             order.isPaid = true;
             order.paidAt = new Date();
-            order.status = "Confirmed";
             await order.save();
             
             //MSG_91
