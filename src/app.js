@@ -1,6 +1,9 @@
 import express from "express"
 import cookieParser from "cookie-parser";
 import cors from "cors"
+import { configDotenv } from "dotenv";
+
+configDotenv({quite:true});
 
 const app = express(    );
 
@@ -12,7 +15,6 @@ const allowedOrigins = [
   'http://localhost:3001',
   'http://localhost',
   'https://localhost',
-
 ];
 
 app.use(cors({
@@ -44,36 +46,25 @@ app.use(express.static("public"));
 import generalRouter from './routes/general.routes.js'
 
 
-app.use("/api/v1/general", generalRouter)
+app.use(`/api/${process.env.MV_KEY}/v1/general`, generalRouter)
 
 // userRoutes
 import userRouter from './routes/user.routes.js'
 
-app.use("/api/v1/users", userRouter)
+app.use(`/api/${process.env.MV_KEY}/v1/users`, userRouter)
 
 
 // adminRoutes
 import adminRouter from './routes/admin.routes.js'
 
-app.use("/api/v1/admin", adminRouter)
+app.use(`/api/${process.env.MV_KEY}/v1/admin`, adminRouter)
 
 
 // paymentsRoutes
 import paymentsRouter from './routes/payment.routes.js'
 
-app.use("/api/v1/payment", paymentsRouter)
 
-
-
-
-
-
-
-
-
-
-
-
+app.use(`/api/${process.env.MV_KEY}/v1/payment`, paymentsRouter)
 
 
 
