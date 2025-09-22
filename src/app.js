@@ -5,7 +5,7 @@ import { configDotenv } from "dotenv";
 
 configDotenv({quite:true});
 
-const app = express(    );
+const app = express( );
 
 const allowedOrigins = [
   'https://admins.bynatablet.in',

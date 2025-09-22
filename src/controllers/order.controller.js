@@ -1,12 +1,13 @@
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { Order } from '../models/order.model.js';
 import { ApiError } from '../utils/apiErrors.js';
-import { nanoid } from 'nanoid';
+
 import { StandardCheckoutClient, Env } from 'pg-sdk-node';
 import { StandardCheckoutPayRequest } from 'pg-sdk-node';
 import dotenv from 'dotenv';
 import { sendWhatsappMessage } from './msg91.controller.js';
 import { User } from '../models/user.modle.js';
+import {  sendEmailToOwner } from './sendEmails.controller.js';
 dotenv.config();
 
 
@@ -90,8 +91,9 @@ const createOrder = asyncHandler(async (req, res) => {
     const authKey = process.env.MSG91_AUTH_KEY;
     const integrated_number = process.env.integrated_number;
     const phoneNumbers = ['91' + createdOrder.customer_details.customer_phone];
-    const result = sendWhatsappMessage(authKey, phoneNumbers, integrated_number, createdOrder.customer_details, createdOrder.orderNum);
-    console.log(result) //send confirmation msg
+    // const result = sendWhatsappMessage(authKey, phoneNumbers, integrated_number, createdOrder.customer_details, createdOrder.orderNum);
+    // console.log(result) //send confirmation msg
+    sendEmailToOwner(createdOrder.orderId)
     return res.status(201).json({
       success: true,
       order: createdOrder,
@@ -110,8 +112,9 @@ const createOrder = asyncHandler(async (req, res) => {
         .build();
 
       const response = await phonepeClient.pay(sdkRequest);
-
-
+      
+      
+      sendEmailToOwner(createdOrder.orderId)
       return res.status(201).json({
         success: true,
         message: '🎉 Online Order placed & PhonePe checkout URL created!',
