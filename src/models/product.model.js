@@ -1,5 +1,22 @@
 import mongoose from 'mongoose';
 
+const variantSchema = new mongoose.Schema({
+  sku: { type: String, required: true, unique: true },
+  length: { type: String, required: true },
+  breadth: { type: String, required: true },
+  height: { type: String, required: true },
+  weight: { type: String, required: true },
+  size: { type: String, required: true },
+  price: { type: Number, required: true },
+  stock: { type: Number, default: 0 },
+  discount: { type: Number, default: 0 },
+  ingredients: { type: String, required: true },
+  
+  // 🧾 Added for Shiprocket mapping
+  shiprocket_variant_id: { type: Number }
+});
+
+
 const productSchema = new mongoose.Schema(
     {
         name: {
@@ -49,49 +66,7 @@ const productSchema = new mongoose.Schema(
 
 
         variants: [
-            {
-                sku: {
-                    type: String,
-                    required: true,
-                    unique: true
-                },
-                length: {
-                    type: String,
-                    required: true
-                },
-                breadth: {
-                    type: String,
-                    required: true
-                },
-                height: {
-                    type: String,
-                    required: true
-                },
-                weight: {
-                    type: String,
-                    required: true
-                },
-                size: {
-                    type: String, // e.g. "100ml", "Large"
-                    required: true
-                },
-                price: {
-                    type: Number,
-                    required: true
-                },
-                stock: {
-                    type: Number,
-                    default: 0
-                },
-                discount: {
-                    type: Number,
-                    default: 0 // percentage
-                },
-                ingredients: {
-                    type: String,
-                    required: true
-                },
-            }
+            variantSchema
         ],
 
         mainPageSection: {
@@ -113,6 +88,9 @@ const productSchema = new mongoose.Schema(
             type: Number,
             default: 0
         },
+
+        shiprocket_id: { type: Number },
+        collection_id: { type: Number },
 
         reviews: [
             {
