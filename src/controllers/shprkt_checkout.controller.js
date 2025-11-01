@@ -18,7 +18,7 @@ export const generateAccessToken = asyncHandler(async (req, res) => {
         const messageObject = {
             cart_data: {
                 items: cartItems.map(item => ({
-                    variant_id: item.variant_id,
+                    variant_id: `${item.variant_id}`,
                     quantity: item.quantity,
                 }))
             },
