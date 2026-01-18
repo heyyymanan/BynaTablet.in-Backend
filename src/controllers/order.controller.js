@@ -7,7 +7,8 @@ import { StandardCheckoutPayRequest } from 'pg-sdk-node';
 import dotenv from 'dotenv';
 import { sendWhatsappMessage } from './msg91.controller.js';
 import { User } from '../models/user.modle.js';
-import {  sendEmailToOwner } from './sendEmails.controller.js';
+import { sendEmailToOwner } from './sendEmails.controller.js';
+import { Product } from '../models/product.model.js';
 dotenv.config();
 
 
@@ -18,7 +19,231 @@ const env = Env.PRODUCTION; // switch to Env.PRODUCTION on live
 
 const phonepeClient = StandardCheckoutClient.getInstance(clientId, clientSecret, clientVersion, env);
 
-// Inside your controller
+
+
+const orderShprcktWebhook = asyncHandler(async (req, res) => {
+  // ✅ 1) Validate payload
+  if (!req.body || Object.keys(req.body).length === 0) {
+    throw new ApiError(400, "Missing required order details");
+  }
+
+  // ✅ 2) Handle both JSON string & object
+  let OrderDetails = req.body;
+
+  if (typeof req.body === "string") {
+    try {
+      OrderDetails = JSON.parse(req.body);
+    } catch (err) {
+      throw new ApiError(400, "Invalid JSON in request body");
+    }
+  }
+
+  const billing = OrderDetails.billing_address || {};
+  const shipping = OrderDetails.shipping_address || {};
+
+  // ✅ 3) Extract customer phone
+  const rawPhone = billing.phone || shipping.phone; // shiprocket gives 10 digits
+  if (!rawPhone) {
+    throw new ApiError(400, "Customer phone missing in Shiprocket webhook payload");
+  }
+
+  // ✅ 4) Convert phone to 12-digit phone_number (India)
+  // Your schema requires exactly 12 digits
+  let phone_number = String(rawPhone).trim();
+
+  // If already has country code (like 9180...), keep it
+  if (phone_number.length === 10) phone_number = "91" + phone_number;
+
+  if (!/^[0-9]{12}$/.test(phone_number)) {
+    throw new ApiError(
+      400,
+      `Invalid phone_number format after conversion: ${phone_number}`
+    );
+  }
+
+  // ✅ 5) Customer name mapping
+  const firstName =
+    billing.first_name || shipping.first_name || billing.name?.split(" ")?.[0] || "Guest";
+
+  const lastName =
+    billing.last_name ||
+    shipping.last_name ||
+    billing.name?.split(" ")?.slice(1)?.join(" ") ||
+    "-";
+
+  // ✅ 6) shippingInfo mapping (Order schema requires these as required)
+  const shippingInfo = {
+    firstName: shipping.first_name || billing.first_name || firstName,
+    lastName: shipping.last_name || billing.last_name || lastName,
+    email: "",
+
+    // keep shipping phone in 10 digits OR 12 digits? (your Order schema doesn't validate)
+    phone: String(rawPhone),
+
+    fullAddress: `${shipping.address1 || billing.address1 || ""} ${shipping.address2 || billing.address2 || ""
+      }`.trim(),
+
+    landmark: shipping.address2 || billing.address2 || "",
+    city: shipping.city || billing.city || "",
+    state: shipping.state || billing.state || "Rajasthan",
+    pincode: shipping.zip || billing.zip || "",
+    country: shipping.country || billing.country || "India",
+  };
+
+  // ✅ 7) customer_details mapping
+  const customer_details = {
+    customer_id: "",
+    firstname: firstName,
+    lastname: lastName,
+    customer_email: "",
+    customer_phone: String(rawPhone),
+  };
+
+  // ✅ 8) Find/Create user using phone_number
+  let user = await User.findOne({ phone_number });
+
+  if (!user) {
+    user = await User.create({
+      first_name: firstName,
+      last_name: lastName,
+      phone_number,
+      email: undefined, // sparse unique safe
+      addresses: [shippingInfo],
+    });
+  }
+
+  // ✅ 9) Map order amount
+  const totalPrice = Number(OrderDetails.total_price || 0);
+  const shippingPrice = Number(OrderDetails.shipping_price || 0);
+  const discount = Number(OrderDetails.total_discount || 0);
+  const tax = Number(OrderDetails.tax || 0);
+
+  const order_amount = totalPrice + shippingPrice + tax - discount;
+
+  // ✅ 10) Status mapping
+  const stage = (OrderDetails.latest_stage || "").toUpperCase();
+  let status = "Pending";
+
+  if (stage === "ORDER_PLACED") status = "Pending";
+  if (stage === "SHIPPED") status = "Shipped";
+  if (stage === "DELIVERED") status = "Delivered";
+  if (stage === "CANCELLED" || stage === "CANCELED") status = "Canceled";
+
+  // ✅ 11) Payment method mapping (your payload doesn't give it)
+  const paymentMethod = "COD";
+  const isCOD = paymentMethod === "COD";
+  const isPaid = paymentMethod === "Online";
+  const paidAt = isPaid ? new Date() : null;
+
+  // ✅ 12) Map items => orderItems using shiprocket ids
+  const incomingItems = Array.isArray(OrderDetails.items) ? OrderDetails.items : [];
+  if (incomingItems.length === 0) {
+    throw new ApiError(400, "Order items missing in Shiprocket webhook payload");
+  }
+
+  const orderItems = [];
+
+  for (const item of incomingItems) {
+    const shiprocketProductId = Number(item.product_id);
+    const shiprocketVariantId = Number(item.variant_id);
+
+    if (!shiprocketProductId || !shiprocketVariantId) {
+      throw new ApiError(400, "Item product_id or variant_id missing from webhook items");
+    }
+
+    // ✅ Product match (product.shiprocket_id)
+    const product = await Product.findOne({ shiprocket_id: shiprocketProductId });
+
+    if (!product) {
+      throw new ApiError(
+        404,
+        `Product not found for shiprocket_id: ${shiprocketProductId} (${item.name})`
+      );
+    }
+
+    // ✅ Variant match (variants.shiprocket_variant_id)
+    const variant = product.variants?.find(
+      (v) => Number(v.shiprocket_variant_id) === shiprocketVariantId
+    );
+
+    if (!variant) {
+      throw new ApiError(
+        404,
+        `Variant not found for shiprocket_variant_id: ${shiprocketVariantId} in product ${product.name}`
+      );
+    }
+
+    orderItems.push({
+      name: item.title || item.name || product.name,
+      quantity: Number(item.quantity || 1),
+      price: Number(item.price || variant.price || 0),
+      variantSku: variant.sku,
+      size: variant.size,
+      productId: product._id,
+    });
+  }
+
+  // ✅ 13) Calculate order weight (optional)
+  let order_weight = 0;
+  for (const oi of orderItems) {
+    const product = await Product.findById(oi.productId).select("variants");
+    const variant = product?.variants?.find((v) => v.sku === oi.variantSku);
+    const w = Number(variant?.weight || 0);
+    order_weight += w * oi.quantity;
+  }
+
+  // ✅ 14) Create Order
+  let newOrder;
+  try {
+    newOrder = await Order.create({
+      userId: user._id,
+      customer_details,
+      orderItems,
+      shippingInfo,
+
+      paymentMethod,
+      isCOD,
+      isPaid,
+      paidAt,
+
+      order_amount,
+      status,
+      order_weight,
+
+      tracking_link: OrderDetails.tracking_link || null,
+      tracking_id: OrderDetails.tracking_id || null,
+      shipment_id: OrderDetails.shipment_id || null,
+    });
+  } catch (err) {
+    console.error("❌ DB Order Creation Error:", err);
+    throw new ApiError(500, "Failed to create order in database");
+  }
+
+  // ✅ 15) Add order to user.orders (since your schema has orders[])
+  try {
+    await User.findByIdAndUpdate(
+      user._id,
+      {
+        $addToSet: { addresses: shippingInfo },
+        $push: { orders: newOrder._id },
+      },
+      { new: true }
+    );
+  } catch (err) {
+    console.error("❌ User Update Error:", err);
+    // don't fail webhook
+  } finally {
+    sendEmailToOwner(newOrder.orderId)
+  }
+
+  // ✅ 16) Respond
+  return res.status(200).json({
+    success: true,
+    message: "✅ Shiprocket webhook order saved successfully",
+    orderId: newOrder.orderId,
+    dbOrder: newOrder,
+  });
+});
 
 const createOrder = asyncHandler(async (req, res) => {
   if (!req.body.order_details || !req.user) {
@@ -32,7 +257,7 @@ const createOrder = asyncHandler(async (req, res) => {
     throw new ApiError(400, 'Invalid JSON in request body');
   }
 
-  const iscod = OrderDetails.paymentMethod==="COD"?"true":"false";
+  const iscod = OrderDetails.paymentMethod === "COD" ? "true" : "false";
 
   const uID = req.user._id;
 
@@ -57,7 +282,7 @@ const createOrder = asyncHandler(async (req, res) => {
       orderItems,
       shippingInfo,
       paymentMethod,
-      isCOD : iscod,
+      isCOD: iscod,
       isPaid,
       paidAt,
       order_amount,
@@ -112,8 +337,9 @@ const createOrder = asyncHandler(async (req, res) => {
         .build();
 
       const response = await phonepeClient.pay(sdkRequest);
-      
-      
+      console.log(response.redirectUrl)
+
+
       sendEmailToOwner(createdOrder.orderId)
       return res.status(201).json({
         success: true,
@@ -178,4 +404,4 @@ const confirmOrder = asyncHandler(async (req, res) => {
 
 });
 
-export { createOrder, viewOrder, confirmOrder };
+export { createOrder, viewOrder, confirmOrder, orderShprcktWebhook };

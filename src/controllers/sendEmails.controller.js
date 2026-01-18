@@ -57,7 +57,7 @@ export const sendEmailToOwner = async (orderId) => {
           <p style="font-size: 16px; color: #555;">You’ve got a new order with the following details:</p>
           
           <p><strong>Order ID:</strong> ${orderId}</p>
-          <p><strong>Customer:</strong> ${customerName} (${customerEmail})</p>
+          <p><strong>Customer:</strong> ${customerName} Email:(${customerEmail})</p>
           <p><strong>Phone:</strong> ${customerPhone}</p>
           <p><strong>Address:</strong> ${customerAddress}</p>
           <p><strong>Payment Method:</strong> ${paymentMethod}</p>
@@ -87,7 +87,7 @@ export const sendEmailToOwner = async (orderId) => {
     // Send email to business owner
     await transporter.sendMail({
       from: `"Admin Panel" <${process.env.MAIL_USER}>`,
-      to: "shreejiremedies25@gmail.com",
+      to: "shreejiremedies25@gmail.com,mananindia5@gmail.com",
       subject: `🛒 New Order #${orderId} Received`,
       html: htmlContent,
     });

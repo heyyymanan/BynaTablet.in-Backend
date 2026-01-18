@@ -1,5 +1,5 @@
 import { fetchAllSkus, shopAllProducts, showProductAtHome, showProductPage } from "../controllers/product.controller.js";
-import { confirmOrder, viewOrder } from "../controllers/order.controller.js";
+import { confirmOrder, orderShprcktWebhook, viewOrder } from "../controllers/order.controller.js";
 import { Router } from "express";
 import { completeOnboard, verifyOTP } from "../controllers/user.controller.js";
 import { Test } from "../controllers/tests.controller.js";
@@ -11,6 +11,8 @@ const router = Router()
 
 
 router.route("/fetch-product").get(showProductAtHome)
+
+router.route("/create-order-shprcktWebhook").post(orderShprcktWebhook)
 
 router.route("/shop-all").get(shopAllProducts)
  

@@ -33,7 +33,7 @@ router.route("/get-products/:sku").get(verifyadminJWT, authorizeRoles("admin"), 
 
 router.delete("/delete-product/:sku", verifyadminJWT, authorizeRoles("admin"), deleteProductBySku);
 
-//SHIPMENT
+//SHIPMENT LATEST
 router.post("/list-available-couriers", upload.none(), verifyadminJWT, authorizeRoles("admin"), listAvailableCouriers);
 router.post("/create-shipment", upload.none(), verifyadminJWT, authorizeRoles("admin"), createShipment);
 

@@ -1,6 +1,6 @@
 
 import mongoose from "mongoose";
-import { nanoid } from "nanoid";
+
 
 
 const OrderSchema = new mongoose.Schema(

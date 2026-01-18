@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import axios from "axios";
+import { nanoid } from "nanoid";
 
 
 
@@ -12,6 +13,8 @@ export const generateAccessToken = asyncHandler(async (req, res) => {
             return res.status(400).json({ message: "Cart items missing" });
         }
 
+        const oId = nanoid() // not used anywhere just to redirect
+
         console.log("🛒 Cart Data:", cartItems);
 
         // ✅ Prepare the payload with all items dynamically
@@ -22,7 +25,7 @@ export const generateAccessToken = asyncHandler(async (req, res) => {
                     quantity: item.quantity,
                 }))
             },
-            redirect_url: "https://bynatablet.in/order-success?orderId=undefined",
+            redirect_url: `https://bynatablet.in/order-success?orderId=${oId}`,
             timestamp: new Date().toISOString(),
         };
 
@@ -60,7 +63,6 @@ export const generateAccessToken = asyncHandler(async (req, res) => {
                 success: true,
                 data: {
                     token: response.data.result.token,   // from Shiprocket
-                    order_id: response.data.result.data.order_id
                 }
             });
         }
