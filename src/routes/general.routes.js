@@ -1,5 +1,5 @@
 import { fetchAllSkus, shopAllProducts, showProductAtHome, showProductPage } from "../controllers/product.controller.js";
-import { confirmOrder, orderShprcktWebhook, viewOrder } from "../controllers/order.controller.js";
+import { confirmOrder, orderShprcktWebhook } from "../controllers/order.controller.js";
 import { Router } from "express";
 import { completeOnboard, verifyOTP } from "../controllers/user.controller.js";
 import { Test } from "../controllers/tests.controller.js";
@@ -20,9 +20,9 @@ router.route("/products/:sku").get(showProductPage)
 
 router.route("/fetchsku").get(fetchAllSkus)
 
-router.route("/view-orders").get(viewOrder)
 
-router.route("/confirm-order").post(confirmOrder)
+
+router.route("/confirm-order").post(confirmOrder) // NOT USED ?
 
 router.route("/list-available-couriers").post(listAvailableCouriers)
 

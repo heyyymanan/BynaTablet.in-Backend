@@ -14,6 +14,7 @@ import { createProduct, deleteProductBySku, updateProductDetails } from "../cont
 import { verifyadminJWT, authorizeRoles } from "../middlewares/adminAuth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
 import { createShipment, listAvailableCouriers, updateOrderStatus } from "../controllers/shiping.controller.js";
+import { viewOrder } from "../controllers/order.controller.js";
 
 const router = Router()
 
@@ -35,13 +36,13 @@ router.delete("/delete-product/:sku", verifyadminJWT, authorizeRoles("admin"), d
 
 //SHIPMENT LATEST
 router.post("/list-available-couriers", upload.none(), verifyadminJWT, authorizeRoles("admin"), listAvailableCouriers);
+
 router.post("/create-shipment", upload.none(), verifyadminJWT, authorizeRoles("admin"), createShipment);
+
+router.get("/view-orders", upload.none(), verifyadminJWT, authorizeRoles("admin"), viewOrder);
 
 router.post("/update-db", verifyadminJWT, authorizeRoles("admin"), updateDb)
 
-router.get("/update-order-status", (req, res) => {
-    res.status(200).send("Envia Webhook Test OK ✅");
-})
 router.post("/update-order-status", updateOrderStatus)
 
 
