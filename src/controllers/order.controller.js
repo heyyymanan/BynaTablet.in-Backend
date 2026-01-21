@@ -5,10 +5,10 @@ import { ApiError } from '../utils/apiErrors.js';
 import { StandardCheckoutClient, Env } from 'pg-sdk-node';
 import { StandardCheckoutPayRequest } from 'pg-sdk-node';
 import dotenv from 'dotenv';
-import { sendWhatsappMessage } from './msg91.controller.js';
 import { User } from '../models/user.modle.js';
 import { sendEmailToOwner } from './sendEmails.controller.js';
 import { Product } from '../models/product.model.js';
+import axios from 'axios';
 dotenv.config();
 
 
