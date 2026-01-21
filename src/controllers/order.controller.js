@@ -33,6 +33,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
   if (typeof req.body === "string") {
     try {
       OrderDetails = JSON.parse(req.body);
+      console.log(OrderDetails)
     } catch (err) {
       throw new ApiError(400, "Invalid JSON in request body");
     }
@@ -63,7 +64,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
 
   // ✅ 5) Customer name mapping
   const firstName =
-    billing.first_name || shipping.first_name || billing.name?.split(" ")?.[0] || "Guest";
+    billing.first_name || shipping.first_name || billing.name?.split(" ")?.[0] || "Not Recieved";
 
   const lastName =
     billing.last_name ||
@@ -85,9 +86,9 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
 
     landmark: shipping.address2 || billing.address2 || "",
     city: shipping.city || billing.city || "",
-    state: shipping.state || billing.state || "Rajasthan",
+    state: shipping.state || billing.state || "",
     pincode: shipping.zip || billing.zip || "",
-    country: shipping.country || billing.country || "India",
+    country: shipping.country || billing.country || "",
   };
 
   // ✅ 7) customer_details mapping
