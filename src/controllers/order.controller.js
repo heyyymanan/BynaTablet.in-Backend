@@ -33,11 +33,11 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
   if (typeof req.body === "string") {
     try {
       OrderDetails = JSON.parse(req.body);
-      console.log(OrderDetails)
     } catch (err) {
       throw new ApiError(400, "Invalid JSON in request body");
     }
   }
+  console.log(OrderDetails)
 
   const billing = OrderDetails.billing_address || {};
   const shipping = OrderDetails.shipping_address || {};
@@ -86,7 +86,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
 
     landmark: shipping.address2 || billing.address2 || "",
     city: shipping.city || billing.city || "",
-    state: shipping.state || billing.state || "",
+    state: shipping.state || billing.state || "Unknown",
     pincode: shipping.zip || billing.zip || "",
     country: shipping.country || billing.country || "",
   };
