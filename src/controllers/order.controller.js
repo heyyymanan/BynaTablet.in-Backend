@@ -19,7 +19,29 @@ const env = Env.PRODUCTION; // switch to Env.PRODUCTION on live
 
 const phonepeClient = StandardCheckoutClient.getInstance(clientId, clientSecret, clientVersion, env);
 
+export const getStateFromPincode = async (pincode) => {
+  // ✅ validation
+  if (!pincode || !/^\d{6}$/.test(String(pincode))) {
+    throw new Error("Invalid pincode. Must be a 6-digit number.");
+  }
 
+  const url = `https://api.postalpincode.in/pincode/${pincode}`;
+  const { data } = await axios.get(url);
+
+  if (!data || !Array.isArray(data) || data.length === 0) {
+    throw new Error("No data found for this pincode.");
+  }
+
+  const result = data[0];
+
+  if (result.Status !== "Success" || !result.PostOffice?.length) {
+    throw new Error("No location found for this pincode.");
+  }
+
+  const first = result.PostOffice[0];
+
+  return first.State;
+};
 
 const orderShprcktWebhook = asyncHandler(async (req, res) => {
   // ✅ 1) Validate payload
@@ -37,7 +59,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
       throw new ApiError(400, "Invalid JSON in request body");
     }
   }
-  console.log(OrderDetails)
+  // console.log(OrderDetails)
 
   const billing = OrderDetails.billing_address || {};
   const shipping = OrderDetails.shipping_address || {};
@@ -72,6 +94,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
     billing.name?.split(" ")?.slice(1)?.join(" ") ||
     "-";
 
+    
   // ✅ 6) shippingInfo mapping (Order schema requires these as required)
   const shippingInfo = {
     firstName: shipping.first_name || billing.first_name || firstName,
@@ -86,7 +109,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
 
     landmark: shipping.address2 || billing.address2 || "",
     city: shipping.city || billing.city || "",
-    state: shipping.state || billing.state || "Unknown",
+    state: shipping.state || billing.state || await getStateFromPincode(shipping.zip || billing.zip)||"Unknown",
     pincode: shipping.zip || billing.zip || "",
     country: shipping.country || billing.country || "",
   };

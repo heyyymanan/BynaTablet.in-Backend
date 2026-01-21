@@ -15,7 +15,7 @@ export const generateAccessToken = asyncHandler(async (req, res) => {
 
         const oId = nanoid() // not used anywhere just to redirect
 
-        console.log("🛒 Cart Data:", cartItems);
+        // console.log("🛒 Cart Data:", cartItems);
 
         // ✅ Prepare the payload with all items dynamically
         const messageObject = {
@@ -31,7 +31,7 @@ export const generateAccessToken = asyncHandler(async (req, res) => {
 
         const message = JSON.stringify(messageObject);
 
-        console.log(message)
+        // console.log(message)
 
         // ✅ Generate HMAC-SHA256 signature
         const signature = crypto
@@ -39,7 +39,7 @@ export const generateAccessToken = asyncHandler(async (req, res) => {
             .update(message)
             .digest("base64");
 
-        console.log("🔐 HMAC-SHA256 Signature:", signature);
+        // console.log("🔐 HMAC-SHA256 Signature:", signature);
 
         // ✅ Send request to Shiprocket API
         const config = {
@@ -55,7 +55,7 @@ export const generateAccessToken = asyncHandler(async (req, res) => {
 
         const response = await axios(config);
 
-        console.log("✅ Shiprocket Response:", response.data);
+        // console.log("✅ Shiprocket Response:", response.data);
 
         if(response.data?.ok){
 
