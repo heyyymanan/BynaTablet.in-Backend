@@ -95,7 +95,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
     billing.name?.split(" ")?.slice(1)?.join(" ") ||
     "-";
 
-    
+    const shipping_price=OrderDetails.shipping_price;
   // ✅ 6) shippingInfo mapping (Order schema requires these as required)
   const shippingInfo = {
     firstName: shipping.first_name || billing.first_name || firstName,
@@ -232,6 +232,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
       paidAt,
 
       order_amount,
+      shipping_price,
       status,
       order_weight,
 
