@@ -51,6 +51,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
 
   // ✅ 2) Handle both JSON string & object
   let OrderDetails = req.body;
+  console.log(OrderDetails)
 
   if (typeof req.body === "string") {
     try {

@@ -57,7 +57,7 @@ export const sendEmailToOwner = async (orderId) => {
           <p style="font-size: 16px; color: #555;">You’ve got a new order with the following details:</p>
           
           <p><strong>Order ID:</strong> ${orderId}</p>
-          <p><strong>Customer:</strong> ${customerName} Email:(${customerEmail})</p>
+          <p><strong>Customer:</strong> ${customerName} Email:${customerEmail}</p>
           <p><strong>Phone:</strong> ${customerPhone}</p>
           <p><strong>Address:</strong> ${customerAddress}</p>
           <p><strong>Payment Method:</strong> ${paymentMethod}</p>
