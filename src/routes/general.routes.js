@@ -1,15 +1,23 @@
 import { fetchAllSkus, shopAllProducts, showProductAtHome, showProductPage } from "../controllers/product.controller.js";
-import { confirmOrder, orderShprcktWebhook } from "../controllers/order.controller.js";
+import { confirmOrder, createGuestOrder, orderShprcktWebhook } from "../controllers/order.controller.js";
 import { Router } from "express";
-import { completeOnboard, verifyOTP } from "../controllers/user.controller.js";
+import { completeOnboard, getReturningCustomer, verifyOTP } from "../controllers/user.controller.js";
 import { Test } from "../controllers/tests.controller.js";
 import { listAvailableCouriers, listAvailableCouriersdelhivery } from "../controllers/shiping.controller.js";
 import { getProductsByCollectionId, getShiprocketCollections, getShiprocketProducts } from "../controllers/shiprocket.controller.js";
 import { generateAccessToken } from "../controllers/shprkt_checkout.controller.js";
+import { getShippingCharge } from "../controllers/shippingLogistics.controller.js";
 
 const router = Router()
 
 
+// getPreExsistingUser
+router.route("/get-exsisting-customoer").get(getReturningCustomer);
+router.route("/create-order-guest").post(createGuestOrder)
+router.route("/get-shipping-charge").get(getShippingCharge)
+
+
+// -----------------------------------------------------------------------------------------------------------------------------------------
 router.route("/fetch-product").get(showProductAtHome)
 
 router.route("/create-order-shprcktWebhook").post(orderShprcktWebhook)

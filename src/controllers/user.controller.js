@@ -322,6 +322,75 @@ const getWishlist = asyncHandler(async (req, res) => {
     res.json(user.wishlist);
 });
 
+const getReturningCustomer = asyncHandler(async (req, res) => {
+try {
+    const { phone } = req.query;
+
+    if (!phone || !/^\d{10}$/.test(phone)) {
+      return res.status(400).json({
+        success: false,
+        found: false,
+        message: "Phone must be exactly 10 digits",
+      });
+    }
+
+    // Your DB stores 12-digit like: 91XXXXXXXXXX
+    const phone12 = phone.startsWith("91") ? phone : `91${phone}`;
+
+    console.log(phone12)
+
+    const user = await User.findOne({ phone_number: phone12 }).lean();
+
+    if (!user) {
+      return res.json({ success: true, found: false });
+    }
+
+    // ✅ pick best address (active one if any)
+    const activeAddress =
+      user.addresses?.find((a) => a.isActive) || user.addresses?.[0] || null;
+
+    return res.json({
+      success: true,
+      found: true,
+      user: {
+        _id: user._id,
+        email: user.email || "",
+        firstName: user.first_name || "",
+        lastName: user.last_name || "",
+        phone: user.phone_number?.startsWith("91")
+          ? user.phone_number.slice(2)
+          : user.phone_number,
+        address: activeAddress
+          ? {
+              firstName: activeAddress.firstName || user.first_name || "",
+              lastName: activeAddress.lastName || user.last_name || "",
+              email: activeAddress.email || user.email || "",
+              phone: activeAddress.phone
+                ? activeAddress.phone.startsWith("91")
+                  ? activeAddress.phone.slice(2)
+                  : activeAddress.phone
+                : user.phone_number?.slice(2) || phone,
+
+              fullAddress: activeAddress.fullAddress || "",
+              landmark: activeAddress.landmark || "",
+              city: activeAddress.city || "",
+              state: activeAddress.state || "",
+              pincode: activeAddress.pincode || "",
+              country: activeAddress.country || "India",
+            }
+          : null,
+      },
+    });
+  } catch (err) {
+    console.error("lookupUserByPhone error:", err);
+    return res.status(500).json({
+      success: false,
+      found: false,
+      message: "Server error",
+    });
+  }
+
+})
 
 export {
     verifyOTP,
@@ -331,5 +400,6 @@ export {
     refreshAccessTokenuser,
     getProfile,
     getOrders,
-    getWishlist
+    getWishlist,
+    getReturningCustomer
 };

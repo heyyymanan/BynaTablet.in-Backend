@@ -19,7 +19,7 @@ const env = Env.PRODUCTION; // switch to Env.PRODUCTION on live
 
 const phonepeClient = StandardCheckoutClient.getInstance(clientId, clientSecret, clientVersion, env);
 
-export const getStateFromPincode = async (pincode) => {
+const getStateFromPincode = async (pincode) => {
   // ✅ validation
   if (!pincode || !/^\d{6}$/.test(String(pincode))) {
     throw new Error("Invalid pincode. Must be a 6-digit number.");
@@ -43,6 +43,151 @@ export const getStateFromPincode = async (pincode) => {
   return first.State;
 };
 
+// latest
+const createGuestOrder = asyncHandler(async (req, res) => {
+  if (!req.body.order_details) {
+    throw new ApiError(400, "Missing required order details");
+  }
+
+  let OrderDetails;
+  try {
+    OrderDetails = JSON.parse(req.body.order_details);
+  } catch (err) {
+    throw new ApiError(400, "Invalid JSON in request body");
+  }
+
+  const {
+    customer_details,
+    orderItems,
+    shippingInfo,
+    paymentMethod,
+    isPaid,
+    paidAt,
+    order_amount,
+    status,
+    order_weight,
+  } = OrderDetails;
+
+  // ✅ Validations (basic)
+  if (!Array.isArray(orderItems) || orderItems.length === 0) {
+    throw new ApiError(400, "Order items missing");
+  }
+
+  if (!shippingInfo?.phone || !/^\d{10}$/.test(String(shippingInfo.phone))) {
+    throw new ApiError(400, "Invalid phone number");
+  }
+
+  if (!shippingInfo?.pincode || !/^\d{6}$/.test(String(shippingInfo.pincode))) {
+    throw new ApiError(400, "Invalid pincode");
+  }
+
+  if (!shippingInfo?.fullAddress || String(shippingInfo.fullAddress).length < 10) {
+    throw new ApiError(400, "Invalid address");
+  }
+
+  if (!["COD", "Online"].includes(paymentMethod)) {
+    throw new ApiError(400, "Invalid payment method");
+  }
+
+  // ✅ Allow guest checkout
+  const uID = req.user?._id || null;
+
+  // ✅ isCOD boolean (NOT string)
+  const iscod = paymentMethod === "COD";
+
+  // ✅ fallback: if customer_details missing, build from shippingInfo
+  const safeCustomerDetails = {
+    customer_id: uID ? String(uID) : "",
+    firstname: customer_details?.firstname || shippingInfo.firstName || "",
+    lastname: customer_details?.lastname || shippingInfo.lastName || "",
+    customer_email: customer_details?.customer_email || shippingInfo.email || "",
+    customer_phone: customer_details?.customer_phone || shippingInfo.phone,
+  };
+
+  let newOrder;
+  try {
+    newOrder = await Order.create({
+      userId: uID, // ✅ null allowed for guest (make required:false in schema)
+      customer_details: safeCustomerDetails,
+      orderItems,
+      shippingInfo,
+      paymentMethod,
+      isCOD: iscod,
+      isPaid: Boolean(isPaid),
+      paidAt: paidAt || null,
+      order_amount,
+      status: status || "Pending",
+      order_weight,
+      bill_amount: order_amount, // ✅ your schema requires bill_amount (important)
+    });
+
+    // ✅ Save address only if user is logged in
+    if (uID) {
+      await User.findByIdAndUpdate(
+        uID,
+        {
+          $addToSet: { addresses: shippingInfo }, // adds only if not duplicate
+          $push: { orders: newOrder._id },        // ✅ also store order in user
+        },
+        { new: true }
+      );
+    }
+  } catch (err) {
+    console.error("❌ DB Order Creation Error:", err);
+    throw new ApiError(500, "Failed to create order in database");
+  }
+
+  // ✅ DO NOT remove customer_details because you use it below (fix your old bug)
+  const createdOrder = await Order.findById(newOrder._id).select("-orderItems -shippingInfo");
+
+  // ✅ Send owner email for both flows
+  try {
+    sendEmailToOwner(createdOrder.orderId);
+  } catch (e) {
+    console.log("⚠️ sendEmailToOwner failed:", e?.message);
+  }
+
+  // ✅ COD flow
+  if (paymentMethod === "COD") {
+    return res.status(201).json({
+      success: true,
+      order: createdOrder,
+    });
+  }
+
+  // ✅ Online Payment via PhonePe SDK
+  if (paymentMethod === "Online") {
+    try {
+      const redirectUrl = `https://bynatablet.in/payment-pending?orderId=${newOrder.orderId}`;
+
+      const sdkRequest = StandardCheckoutPayRequest.builder()
+        .merchantOrderId(newOrder.orderId)
+        .amount(order_amount * 100)
+        .redirectUrl(redirectUrl)
+        .build();
+
+      const response = await phonepeClient.pay(sdkRequest);
+
+      return res.status(201).json({
+        success: true,
+        message: "🎉 Online Order placed & PhonePe checkout URL created!",
+        order: createdOrder,
+        phonepe_checkout_url: response.redirectUrl,
+      });
+    } catch (err) {
+      console.error("❌ PhonePe SDK Error:", err.message || err);
+      throw new ApiError(500, "Order saved but failed to create PhonePe checkout session");
+    }
+  }
+
+  // ✅ fallback
+  return res.status(201).json({
+    success: true,
+    order: createdOrder,
+  });
+});
+
+// quick checkout
 const orderShprcktWebhook = asyncHandler(async (req, res) => {
   // ✅ 1) Validate payload
   if (!req.body || Object.keys(req.body).length === 0) {
@@ -95,7 +240,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
     billing.name?.split(" ")?.slice(1)?.join(" ") ||
     "-";
 
-    const shipping_price=OrderDetails.shipping_price;
+    
   // ✅ 6) shippingInfo mapping (Order schema requires these as required)
   const shippingInfo = {
     firstName: shipping.first_name || billing.first_name || firstName,
@@ -143,7 +288,8 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
   const discount = Number(OrderDetails.total_discount || 0);
   const tax = Number(OrderDetails.tax || 0);
 
-  const order_amount = totalPrice + shippingPrice + tax - discount;
+  const bill_amount = totalPrice ;
+  const order_amount = totalPrice + shippingPrice + 50 + tax - discount; //50 is for cod
 
   // ✅ 10) Status mapping
   const stage = (OrderDetails.latest_stage || "").toUpperCase();
@@ -232,7 +378,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
       paidAt,
 
       order_amount,
-      shipping_price,
+      shipping_price:shippingPrice,
       status,
       order_weight,
 
@@ -271,6 +417,8 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
   });
 });
 
+
+// require login
 const createOrder = asyncHandler(async (req, res) => {
   if (!req.body.order_details || !req.user) {
     throw new ApiError(400, 'Missing required order details');
@@ -430,4 +578,4 @@ const confirmOrder = asyncHandler(async (req, res) => {
 
 });
 
-export { createOrder, viewOrder, confirmOrder, orderShprcktWebhook };
+export { createOrder, viewOrder, confirmOrder, orderShprcktWebhook,createGuestOrder };

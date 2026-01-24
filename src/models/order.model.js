@@ -13,7 +13,8 @@ const OrderSchema = new mongoose.Schema(
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
-      required: true
+      required: false,
+      default:null
     },
     order_weight: {
       type: Number,
@@ -68,6 +69,10 @@ const OrderSchema = new mongoose.Schema(
 
     paidAt: Date,
 
+    bill_amount: {
+      type: Number,
+      required: true,
+    },
     order_amount: {
       type: Number,
       required: true,
