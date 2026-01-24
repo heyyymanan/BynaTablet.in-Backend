@@ -66,7 +66,9 @@ const createGuestOrder = asyncHandler(async (req, res) => {
     order_amount,
     status,
     order_weight,
-    shipping_price
+    shipping_price,
+    discount,
+    bill_amount
   } = OrderDetails;
 
   // ✅ Validations (basic)
@@ -119,8 +121,9 @@ const createGuestOrder = asyncHandler(async (req, res) => {
       order_amount,
       status: status || "Pending",
       order_weight,
-      bill_amount: order_amount-shipping_price, // ✅ your schema requires bill_amount (important)
-      shipping_price
+      bill_amount, // ✅ your schema requires bill_amount (important)
+      shipping_price,
+      discount
       
     });
 
