@@ -7,13 +7,15 @@ import { listAvailableCouriers, listAvailableCouriersdelhivery } from "../contro
 import { getProductsByCollectionId, getShiprocketCollections, getShiprocketProducts } from "../controllers/shiprocket.controller.js";
 import { generateAccessToken } from "../controllers/shprkt_checkout.controller.js";
 import { getShippingCharge } from "../controllers/shippingLogistics.controller.js";
+import { verifyPhoneOTP } from "../controllers/msg91.controller.js";
 
 const router = Router()
 
 
-// getPreExsistingUser
-router.route("/get-exsisting-customoer").get(getReturningCustomer);
+// Guest Checkout
+router.route("/get-exsisting-customer").get(getReturningCustomer);
 router.route("/create-order-guest").post(createGuestOrder)
+router.route("/verify-phone-otp").post(verifyPhoneOTP)
 router.route("/get-shipping-charge").get(getShippingCharge)
 
 

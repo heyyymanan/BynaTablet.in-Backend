@@ -68,7 +68,7 @@ const createGuestOrder = asyncHandler(async (req, res) => {
     order_weight,
     shipping_price,
     discount,
-    bill_amount
+    bill_amount,
   } = OrderDetails;
 
   // ✅ Validations (basic)
@@ -76,11 +76,14 @@ const createGuestOrder = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Order items missing");
   }
 
-  if (!shippingInfo?.phone || !/^\d{10}$/.test(String(shippingInfo.phone))) {
+  const shipPhone = String(shippingInfo?.phone || "");
+  const shipPincode = String(shippingInfo?.pincode || "");
+
+  if (!shipPhone || !/^\d{10}$/.test(shipPhone)) {
     throw new ApiError(400, "Invalid phone number");
   }
 
-  if (!shippingInfo?.pincode || !/^\d{6}$/.test(String(shippingInfo.pincode))) {
+  if (!shipPincode || !/^\d{6}$/.test(shipPincode)) {
     throw new ApiError(400, "Invalid pincode");
   }
 
@@ -92,25 +95,95 @@ const createGuestOrder = asyncHandler(async (req, res) => {
     throw new ApiError(400, "Invalid payment method");
   }
 
-  // ✅ Allow guest checkout
-  const uID = req.user?._id || null;
-
-  // ✅ isCOD boolean (NOT string)
   const iscod = paymentMethod === "COD";
 
-  // ✅ fallback: if customer_details missing, build from shippingInfo
+  // ✅ user id from auth (if logged in)
+  let uID = req.user?._id || null;
+  let guestUserCreated = false;
+
+  // ✅ Make address object that matches your schema
+  const addressToSave = {
+    firstName: shippingInfo.firstName || customer_details?.firstname || "",
+    lastName: shippingInfo.lastName || customer_details?.lastname || "",
+    email: shippingInfo.email || customer_details?.customer_email || "",
+    phone: shipPhone,
+    fullAddress: shippingInfo.fullAddress || "",
+    landmark: shippingInfo.landmark || "",
+    city: shippingInfo.city || "",
+    state: shippingInfo.state || "",
+    pincode: shipPincode,
+    country: shippingInfo.country || "India",
+    tag: shippingInfo.tag || "Home",
+    isActive: true,
+  };
+
+  // ✅ fallback: customer details
   const safeCustomerDetails = {
     customer_id: uID ? String(uID) : "",
     firstname: customer_details?.firstname || shippingInfo.firstName || "",
     lastname: customer_details?.lastname || shippingInfo.lastName || "",
     customer_email: customer_details?.customer_email || shippingInfo.email || "",
-    customer_phone: customer_details?.customer_phone || shippingInfo.phone,
+    customer_phone: customer_details?.customer_phone || shipPhone,
   };
 
+  // ✅ If guest checkout → create/find user by primaryPhone
+  if (!uID) {
+    let guestUser = await User.findOne({ primaryPhone: shipPhone });
+
+    if (!guestUser) {
+      guestUser = await User.create({
+        first_name: shippingInfo.firstName || safeCustomerDetails.firstname || "Guest",
+        last_name: shippingInfo.lastName || safeCustomerDetails.lastname || "",
+        email: shippingInfo.email || safeCustomerDetails.customer_email || "", // sparse unique so ok
+        primaryPhone: shipPhone, // ✅ unique login identity
+        phoneNumbers: [shipPhone], // optional
+        isGuest: true,
+        addresses: [addressToSave], // ✅ save first address
+      });
+
+      guestUserCreated = true;
+    } else {
+      // ✅ Keep extra phone in phoneNumbers[] (even if same, addToSet safe)
+      await User.updateOne(
+        { _id: guestUser._id },
+        {
+          $addToSet: {
+            phoneNumbers: shipPhone,
+            addresses: addressToSave,
+          },
+        }
+      );
+    }
+
+    uID = guestUser._id;
+    safeCustomerDetails.customer_id = String(uID);
+  } else {
+    // ✅ Logged-in user → store address + store extra phone if different
+    const loggedUser = await User.findById(uID).select("primaryPhone phoneNumbers");
+
+    if (loggedUser) {
+      const loginPhone = String(loggedUser.primaryPhone || "");
+
+      const updateOps = {
+        $addToSet: {
+          addresses: addressToSave,
+        },
+      };
+
+      // ✅ if checkout phone differs from login phone → store as extra
+      if (shipPhone && loginPhone && shipPhone !== loginPhone) {
+        updateOps.$addToSet.phoneNumbers = shipPhone;
+      }
+
+      await User.updateOne({ _id: uID }, updateOps);
+    }
+  }
+
+  // ✅ Create order (now userId is ALWAYS set)
   let newOrder;
   try {
     newOrder = await Order.create({
-      userId: uID, // ✅ null allowed for guest (make required:false in schema)
+      userId: uID,
       customer_details: safeCustomerDetails,
       orderItems,
       shippingInfo,
@@ -121,32 +194,25 @@ const createGuestOrder = asyncHandler(async (req, res) => {
       order_amount,
       status: status || "Pending",
       order_weight,
-      bill_amount, // ✅ your schema requires bill_amount (important)
+      bill_amount,
       shipping_price,
-      discount
-      
+      discount,
     });
 
-    // ✅ Save address only if user is logged in
-    if (uID) {
-      await User.findByIdAndUpdate(
-        uID,
-        {
-          $addToSet: { addresses: shippingInfo }, // adds only if not duplicate
-          $push: { orders: newOrder._id },        // ✅ also store order in user
-        },
-        { new: true }
-      );
-    }
+    // ✅ push order into user always
+    await User.findByIdAndUpdate(
+      uID,
+      { $push: { orders: newOrder._id } },
+      { new: true }
+    );
   } catch (err) {
     console.error("❌ DB Order Creation Error:", err);
     throw new ApiError(500, "Failed to create order in database");
   }
 
-  // ✅ DO NOT remove customer_details because you use it below (fix your old bug)
   const createdOrder = await Order.findById(newOrder._id).select("-orderItems -shippingInfo");
 
-  // ✅ Send owner email for both flows
+  // ✅ Send owner email
   try {
     sendEmailToOwner(createdOrder.orderId);
   } catch (e) {
@@ -157,6 +223,7 @@ const createGuestOrder = asyncHandler(async (req, res) => {
   if (paymentMethod === "COD") {
     return res.status(201).json({
       success: true,
+      guestUserCreated,
       order: createdOrder,
     });
   }
@@ -176,6 +243,7 @@ const createGuestOrder = asyncHandler(async (req, res) => {
 
       return res.status(201).json({
         success: true,
+        guestUserCreated,
         message: "🎉 Online Order placed & PhonePe checkout URL created!",
         order: createdOrder,
         phonepe_checkout_url: response.redirectUrl,
@@ -186,12 +254,13 @@ const createGuestOrder = asyncHandler(async (req, res) => {
     }
   }
 
-  // ✅ fallback
   return res.status(201).json({
     success: true,
+    guestUserCreated,
     order: createdOrder,
   });
 });
+
 
 // quick checkout
 const orderShprcktWebhook = asyncHandler(async (req, res) => {

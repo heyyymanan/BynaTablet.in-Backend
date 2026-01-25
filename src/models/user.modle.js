@@ -77,10 +77,24 @@ const userSchema = new mongoose.Schema(
         ],
 
 
-        phone_number: {
+        // ✅ Login phone: always unique
+        primaryPhone: {
             type: String,
             required: true,
-            match: [/^[0-9]{12}$/, "Please provide a valid 12-digit phone number"],
+            unique: true,
+            index: true,
+        },
+
+        // ✅ Extra phones: NOT unique globally
+        phoneNumbers: {
+            type: [String],
+            default: [],
+        },
+
+
+        isGuest: {
+            type: Boolean,
+            default: false,
         },
 
 
