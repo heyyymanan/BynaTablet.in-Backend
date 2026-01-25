@@ -6,7 +6,7 @@ import { StandardCheckoutClient, Env } from 'pg-sdk-node';
 import { StandardCheckoutPayRequest } from 'pg-sdk-node';
 import dotenv from 'dotenv';
 import { User } from '../models/user.modle.js';
-import { sendEmailToOwner } from './sendEmails.controller.js';
+import { sendEmailToCustomer, sendEmailToOwner } from './sendEmails.controller.js';
 import { Product } from '../models/product.model.js';
 import axios from 'axios';
 dotenv.config();
@@ -215,8 +215,9 @@ const createGuestOrder = asyncHandler(async (req, res) => {
   // ✅ Send owner email
   try {
     sendEmailToOwner(createdOrder.orderId);
+    sendEmailToCustomer(createdOrder.orderId)
   } catch (e) {
-    console.log("⚠️ sendEmailToOwner failed:", e?.message);
+    console.log("⚠️ sendEmailToOwner / sendEmailToCustomer failed:", e?.message);
   }
 
   // ✅ COD flow
@@ -567,7 +568,8 @@ const createOrder = asyncHandler(async (req, res) => {
     const phoneNumbers = ['91' + createdOrder.customer_details.customer_phone];
     // const result = sendWhatsappMessage(authKey, phoneNumbers, integrated_number, createdOrder.customer_details, createdOrder.orderNum);
     // console.log(result) //send confirmation msg
-    sendEmailToOwner(createdOrder.orderId)
+    await sendEmailToOwner(createdOrder.orderId)
+    await sendEmailToCustomer(createdOrder.orderId)
     return res.status(201).json({
       success: true,
       order: createdOrder,
@@ -590,6 +592,7 @@ const createOrder = asyncHandler(async (req, res) => {
 
 
       sendEmailToOwner(createdOrder.orderId)
+      sendEmailToCustomer(createdOrder.orderId)
       return res.status(201).json({
         success: true,
         message: '🎉 Online Order placed & PhonePe checkout URL created!',

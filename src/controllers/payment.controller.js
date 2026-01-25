@@ -44,8 +44,8 @@ const verifyPayment = asyncHandler(async (req, res) => {
             const authKey = process.env.MSG91_AUTH_KEY;
             const integrated_number=process.env.integrated_number;
             const phoneNumbers = ['91'+order.customer_details.customer_phone];            
-            const result=sendWhatsappMessage(authKey, phoneNumbers, integrated_number,order.customer_details, order.orderNum);
-            console.log(result) //send confirmation msg
+            // const result=sendWhatsappMessage(authKey, phoneNumbers, integrated_number,order.customer_details, order.orderNum);
+            // console.log(result) //send confirmation msg
 
             if (raw === "true") {
                 return res.status(200).json({ paymentStatus: "COMPLETED", orderId: merchantOrderId, transactionId });
