@@ -64,7 +64,7 @@ export const verifyPhoneOTP = asyncHandler(async (req, res) => {
     return res.status(400).json({ success: false, message: "Missing OTP token" });
   }
 
-  console.log(token)
+  // console.log(token)
 
   try {
     const response = await axios.post(
@@ -82,7 +82,7 @@ export const verifyPhoneOTP = asyncHandler(async (req, res) => {
     );
 
     const result = response.data;
-    console.log(result)
+    // console.log(result)
 
     if (result && result.type === "success") {
       const mobile = result?.message || result?.data?.message;
