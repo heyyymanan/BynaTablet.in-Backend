@@ -49,13 +49,15 @@ const verifyPayment = asyncHandler(async (req, res) => {
             // console.log(result) //send confirmation msg
 
             if (raw === "true") {
-                try {
-                    sendEmailToOwner(merchantOrderId);
-                    sendEmailToCustomer(merchantOrderId);
-                } catch (e) {
-                    console.log("⚠️ sendEmailToOwner / sendEmailToCustomer failed:", e?.message);
-                }
+
                 return res.status(200).json({ paymentStatus: "COMPLETED", orderId: merchantOrderId, transactionId });
+            }
+
+            try {
+                sendEmailToOwner(merchantOrderId);
+                sendEmailToCustomer(merchantOrderId);
+            } catch (e) {
+                console.log("⚠️ sendEmailToOwner / sendEmailToCustomer failed:", e?.message);
             }
 
             return res.redirect(`https://bynatablet.in/order-success?orderId=${merchantOrderId}`);
