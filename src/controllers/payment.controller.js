@@ -4,6 +4,7 @@ import { StandardCheckoutClient, Env } from "pg-sdk-node";
 import dotenv from "dotenv";
 import { Order } from "../models/order.model.js";
 import { sendWhatsappMessage } from "../controllers/msg91.controller.js";
+import { sendEmailToCustomer, sendEmailToOwner } from "./sendEmails.controller.js";
 
 dotenv.config();
 
@@ -39,15 +40,21 @@ const verifyPayment = asyncHandler(async (req, res) => {
             order.isPaid = true;
             order.paidAt = new Date();
             await order.save();
-            
+
             //MSG_91
             const authKey = process.env.MSG91_AUTH_KEY;
-            const integrated_number=process.env.integrated_number;
-            const phoneNumbers = ['91'+order.customer_details.customer_phone];            
+            const integrated_number = process.env.integrated_number;
+            const phoneNumbers = ['91' + order.customer_details.customer_phone];
             // const result=sendWhatsappMessage(authKey, phoneNumbers, integrated_number,order.customer_details, order.orderNum);
             // console.log(result) //send confirmation msg
 
             if (raw === "true") {
+                try {
+                    sendEmailToOwner(merchantOrderId);
+                    sendEmailToCustomer(merchantOrderId);
+                } catch (e) {
+                    console.log("⚠️ sendEmailToOwner / sendEmailToCustomer failed:", e?.message);
+                }
                 return res.status(200).json({ paymentStatus: "COMPLETED", orderId: merchantOrderId, transactionId });
             }
 
@@ -64,8 +71,8 @@ const verifyPayment = asyncHandler(async (req, res) => {
         }
 
         else {
-            
-            await order.deleteOne(); 
+
+            await order.deleteOne();
 
             if (raw === "true") {
                 return res.status(200).json({ paymentStatus: "FAILED", orderId: merchantOrderId });

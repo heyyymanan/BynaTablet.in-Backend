@@ -212,16 +212,17 @@ const createGuestOrder = asyncHandler(async (req, res) => {
 
   const createdOrder = await Order.findById(newOrder._id).select("-orderItems -shippingInfo");
 
-  // ✅ Send owner email
-  try {
-    sendEmailToOwner(createdOrder.orderId);
-    sendEmailToCustomer(createdOrder.orderId)
-  } catch (e) {
-    console.log("⚠️ sendEmailToOwner / sendEmailToCustomer failed:", e?.message);
-  }
-
+  
+  
   // ✅ COD flow
   if (paymentMethod === "COD") {
+    // ✅ Send owner email
+    try {
+      sendEmailToOwner(createdOrder.orderId);
+      sendEmailToCustomer(createdOrder.orderId);
+    } catch (e) {
+      console.log("⚠️ sendEmailToOwner / sendEmailToCustomer failed:", e?.message);
+    }
     return res.status(201).json({
       success: true,
       guestUserCreated,
@@ -316,7 +317,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
     billing.name?.split(" ")?.slice(1)?.join(" ") ||
     "-";
 
-    
+
   // ✅ 6) shippingInfo mapping (Order schema requires these as required)
   const shippingInfo = {
     firstName: shipping.first_name || billing.first_name || firstName,
@@ -331,7 +332,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
 
     landmark: shipping.address2 || billing.address2 || "",
     city: shipping.city || billing.city || "",
-    state: shipping.state || billing.state || await getStateFromPincode(shipping.zip || billing.zip)||"Unknown",
+    state: shipping.state || billing.state || await getStateFromPincode(shipping.zip || billing.zip) || "Unknown",
     pincode: shipping.zip || billing.zip || "",
     country: shipping.country || billing.country || "",
   };
@@ -364,7 +365,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
   const discount = Number(OrderDetails.total_discount || 0);
   const tax = Number(OrderDetails.tax || 0);
 
-  const bill_amount = totalPrice ;
+  const bill_amount = totalPrice;
   const order_amount = totalPrice + shippingPrice + 50 + tax - discount; //50 is for cod
 
   // ✅ 10) Status mapping
@@ -454,7 +455,7 @@ const orderShprcktWebhook = asyncHandler(async (req, res) => {
       paidAt,
 
       order_amount,
-      shipping_price:shippingPrice,
+      shipping_price: shippingPrice,
       status,
       order_weight,
 
@@ -656,7 +657,7 @@ const confirmOrder = asyncHandler(async (req, res) => {
 
 });
 
-const deleteOrderById= asyncHandler(async (req, res) => {
+const deleteOrderById = asyncHandler(async (req, res) => {
   const { _id } = req.params;
 
   console.log(_id)
@@ -674,4 +675,4 @@ const deleteOrderById= asyncHandler(async (req, res) => {
   return res.status(200).json({ success: true, message: "Order Deleted successfully" });
 });
 
-export { createOrder, viewOrder, confirmOrder, orderShprcktWebhook,createGuestOrder,deleteOrderById };
+export { createOrder, viewOrder, confirmOrder, orderShprcktWebhook, createGuestOrder, deleteOrderById };
