@@ -6,46 +6,73 @@ import ApiResponse from "../utils/apiResponse.js"
 
 
 const shopAllProducts = asyncHandler(async (req, res) => {
-  try {
-    // Pagination
-    const page = parseInt(req.query.page) || 1; // current page
-    const limit = parseInt(req.query.limit) || 5; // products per page
-    const skip = (page - 1) * limit;
+  // Pagination
+  const page = parseInt(req.query.page) || 1;
+  const limit = parseInt(req.query.limit) || 12;
+  const skip = (page - 1) * limit;
 
-    // Filter Options
-    const { remedy_for, price } = req.query;
+  const { remedy_for, price, q } = req.query;
 
-    // Build query object based on filters
-    let query = { isAvailable: true, isShowing: true };
+  /* ---------------- Base Filters ---------------- */
+  let query = {
+    isAvailable: true,
+    isShowing: true,
+  };
 
-    if (remedy_for) {
-      query.remedy_for = { $in: remedy_for.split(',') }; // Filter by remedy_for (e.g., ["acne", "dandruff"])
-    }
-
-    // Price Sorting
-    let priceSort = {};
-    if (price === "low") {
-      priceSort = { "variants.price": 1 }; // Low to High
-    } else if (price === "high") {
-      priceSort = { "variants.price": -1 }; // High to Low
-    }
-
-    // Fetch products with filters and pagination
-    const [products, totalCount] = await Promise.all([
-      Product.find(query)
-        .skip(skip)
-        .limit(limit)
-        .sort(priceSort), // Apply price sorting if specified
-      Product.countDocuments(query), // Count total products with filters applied
-    ]);
-
-    // Respond with products and total count
-    res.json({ products, totalCount });
-  } catch (err) {
-    console.error("Error fetching shop-all products:", err);
-    res.status(500).json({ error: 'Internal Server Error' });
+  /* ---------------- Remedy Filter ---------------- */
+  if (remedy_for) {
+    query.remedy_for = { $in: remedy_for.split(",") };
   }
+
+  /* ---------------- Keyword Search ---------------- */
+  if (q && q.trim()) {
+    const search = q.trim().toLowerCase();
+
+    query.$or = [
+      { name: { $regex: search, $options: "i" } },
+      { keywords: { $regex: search, $options: "i" } },
+    ];
+  }
+
+  /* ---------------- Price Sorting ---------------- */
+  let sort = {};
+  if (price === "low") {
+    sort = { "variants.price": 1 };
+  } else if (price === "high") {
+    sort = { "variants.price": -1 };
+  } else {
+    sort = { createdAt: -1 };
+  }
+
+  /* ---------------- Query DB ---------------- */
+  const [products, totalCount] = await Promise.all([
+    Product.find(query)
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
+    Product.countDocuments(query),
+  ]);
+
+  res.status(200).json({
+    products,
+    totalCount,
+  });
 });
+
+const getRemedyOptions = async (req, res) => {
+  try {
+    const remedies = await Product.distinct("remedy_for", {
+      isAvailable: true,
+    });
+    
+
+    res.status(200).json(remedies.filter(Boolean));
+  } catch (err) {
+    res.status(500).json({ message: "Failed to load remedies" });
+  }
+};
 
 
 const showProductPage = asyncHandler(async (req, res) => {
@@ -385,4 +412,4 @@ const addOrUpdateReview = async (req, res) => {
 
 
 
-export { showProductAtHome, showProductPage, createProduct, updateProductDetails, shopAllProducts, fetchAllSkus, deleteProductBySku,addOrUpdateReview }
+export { showProductAtHome, showProductPage, createProduct, updateProductDetails, shopAllProducts, fetchAllSkus, deleteProductBySku,addOrUpdateReview, getRemedyOptions }

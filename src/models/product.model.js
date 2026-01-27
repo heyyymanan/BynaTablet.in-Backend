@@ -1,19 +1,19 @@
 import mongoose from 'mongoose';
 
 const variantSchema = new mongoose.Schema({
-  sku: { type: String, required: true, unique: true },
-  length: { type: String, required: true },
-  breadth: { type: String, required: true },
-  height: { type: String, required: true },
-  weight: { type: String, required: true },
-  size: { type: String, required: true },
-  price: { type: Number, required: true },
-  stock: { type: Number, default: 0 },
-  discount: { type: Number, default: 0 },
-  ingredients: { type: String, required: true },
-  
-  // 🧾 Added for Shiprocket mapping
-  shiprocket_variant_id: { type: Number }
+    sku: { type: String, required: true, unique: true },
+    length: { type: String, required: true },
+    breadth: { type: String, required: true },
+    height: { type: String, required: true },
+    weight: { type: String, required: true },
+    size: { type: String, required: true },
+    price: { type: Number, required: true },
+    stock: { type: Number, default: 0 },
+    discount: { type: Number, default: 0 },
+    ingredients: { type: String, required: true },
+
+    // 🧾 Added for Shiprocket mapping
+    shiprocket_variant_id: { type: Number }
 });
 
 
@@ -90,6 +90,12 @@ const productSchema = new mongoose.Schema(
         },
 
         shiprocket_id: { type: Number },
+
+        keywords: {
+            type: [String], // Array of image URLs
+            required: false
+        },
+
         collection_id: { type: Number },
 
         reviews: [
@@ -127,5 +133,11 @@ productSchema.set('toJSON', {
         return ret;
     }
 });
+
+productSchema.index({
+  name: "text",
+  keywords: "text",
+});
+
 
 export const Product = mongoose.model('Product', productSchema);
