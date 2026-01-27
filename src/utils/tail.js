@@ -1,5 +1,5 @@
 import fs from "fs";
-import { parseLog } from "./parselog.js";
+import {parseLog} from "./parseLog.js"
 
 export function sendLastLines(filePath, lines = 100, res) {
   if (!fs.existsSync(filePath)) return;
