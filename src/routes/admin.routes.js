@@ -7,7 +7,8 @@ import {
     logoutAdmin,
     updateDb,
     fetchAllSkusAdmin,
-    getProductDetails
+    getProductDetails,
+    streamLogs
 } from "../controllers/admin.controller.js"
 
 import { createProduct, deleteProductBySku, updateProductDetails } from "../controllers/product.controller.js";
@@ -17,6 +18,10 @@ import { createShipment, listAvailableCouriers, updateOrderStatus } from "../con
 import { deleteOrderById, viewOrder } from "../controllers/order.controller.js";
 
 const router = Router()
+
+// STREAM LOGS
+router.get("/bynatab-logs", upload.none(), verifyadminJWT, authorizeRoles("admin"), streamLogs);
+
 
 // routes
 

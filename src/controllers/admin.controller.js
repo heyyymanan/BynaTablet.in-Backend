@@ -7,9 +7,36 @@ import jwt from "jsonwebtoken";
 import { User } from "../models/user.modle.js";
 import { Order } from "../models/order.model.js";
 import { Product } from "../models/product.model.js";
+import { logStream } from "../utils/logStream.js";
 
 const env = process.env.NODE_ENV;
 
+
+//GET LOGS
+export const streamLogs = asyncHandler(async (req, res) => {
+
+  res.setHeader("Content-Type", "text/event-stream");
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("Connection", "keep-alive");
+
+  res.flushHeaders();
+
+  // send buffered logs on connect
+  logStream.getBuffer().forEach((log) => {
+    res.write(`data: ${JSON.stringify(log)}\n\n`);
+  });
+
+  const onLog = (log) => {
+    res.write(`data: ${JSON.stringify(log)}\n\n`);
+  };
+
+  logStream.on("log", onLog);
+
+  req.on("close", () => {
+    logStream.off("log", onLog);
+  });
+
+});
 
 // Register
 
