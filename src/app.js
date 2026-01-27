@@ -67,19 +67,7 @@ app.use((req, res, next) => {
     // ✅ FILE + CONSOLE
     logger[level](message);
 
-    // ✅ LIVE STREAM TO ADMIN PANEL
-    logStream.push({
-      timestamp: new Date().toISOString(),
-      level,
-      env,
-      method: req.method,
-      url: req.originalUrl,
-      statusCode: res.statusCode,
-      ip,
-      ipTag,
-      duration,
-      message,
-    });
+    
   });
 
   next();
@@ -106,7 +94,7 @@ app.use(`/api/${process.env.MV_KEY}/v1/admin`, adminRouter)
 
 // paymentsRoutes
 import paymentsRouter from './routes/payment.routes.js'
-import { logStream } from "./utils/logStream.js";
+
 
 
 

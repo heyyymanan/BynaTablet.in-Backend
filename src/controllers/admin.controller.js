@@ -7,7 +7,10 @@ import jwt from "jsonwebtoken";
 import { User } from "../models/user.modle.js";
 import { Order } from "../models/order.model.js";
 import { Product } from "../models/product.model.js";
-import { logStream } from "../utils/logStream.js";
+import {  sendLastLines } from "../utils/tail.js";
+import fs from "fs";
+import path from "path";
+import { streamNewLines } from "../utils/stream.js";
 
 const env = process.env.NODE_ENV;
 
@@ -15,25 +18,24 @@ const env = process.env.NODE_ENV;
 //GET LOGS
 export const streamLogs = asyncHandler(async (req, res) => {
 
+  const LOG_FILE = path.join(process.cwd(), "logs", "combined.log");
+
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
 
   res.flushHeaders();
 
-  // send buffered logs on connect
-  logStream.getBuffer().forEach((log) => {
-    res.write(`data: ${JSON.stringify(log)}\n\n`);
+  // 1️⃣ Send last N lines on connect (optional but recommended)
+  sendLastLines(LOG_FILE, 200, res);
+
+  // 2️⃣ Watch file for changes (tail -f behavior)
+  const watcher = fs.watch(LOG_FILE, { encoding: "utf-8" }, () => {
+    streamNewLines(LOG_FILE, res);
   });
 
-  const onLog = (log) => {
-    res.write(`data: ${JSON.stringify(log)}\n\n`);
-  };
-
-  logStream.on("log", onLog);
-
   req.on("close", () => {
-    logStream.off("log", onLog);
+    watcher.close();
   });
 
 });
