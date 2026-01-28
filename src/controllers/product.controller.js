@@ -9,11 +9,12 @@ const CATEGORY_KEYWORDS = {
   piles: ["piles", "bawaseer", "constipation", "fissure", "anal"],
   "joint-pain": ["joint pain", "arthritis", "sciatica", "muscle pain"],
   hair: ["hair", "hair fall", "hair growth", "scalp"],
-  "cold-cough": ["cold", "cough", "fever", "khansi", "bukhar"],
-  urinary: ["uti", "urinary", "kidney", "burning urination"],
+  skin: ["skin", "beauty", "eczema"],
+  "cold-cough": ["cold", "cough", "fever", "khansi", "bukhar","bronchial"],
+  urinary: [ "urinary", "kidney", "burning urination"],
   women: ["menstrual", "period", "leucorrhoea"],
   immunity: ["weakness", "immunity", "energy", "tonic"],
-  men: ["sexual wellness", "vitality", "men"],
+  men: [ "men sexual"],
   oral: ["mouth ulcers", "oral"],
 };
 
