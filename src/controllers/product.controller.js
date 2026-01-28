@@ -4,75 +4,59 @@ import { Product } from "../models/product.model.js"
 import { uploadOnCloudinary } from "../utils/cloudinary.js"
 import ApiResponse from "../utils/apiResponse.js"
 
+const CATEGORY_KEYWORDS = {
+  digestion: ["digestion", "gas", "acidity", "indigestion", "gastritis", "liver","piles","constipation"],
+  piles: ["piles", "bawaseer", "constipation", "fissure", "anal"],
+  "joint-pain": ["joint pain", "arthritis", "sciatica", "muscle pain"],
+  hair: ["hair", "hair fall", "hair growth", "scalp"],
+  "cold-cough": ["cold", "cough", "fever", "khansi", "bukhar"],
+  urinary: ["uti", "urinary", "kidney", "burning urination"],
+  women: ["menstrual", "period", "leucorrhoea"],
+  immunity: ["weakness", "immunity", "energy", "tonic"],
+  men: ["sexual wellness", "vitality", "men"],
+  oral: ["mouth ulcers", "oral"],
+};
 
 const shopAllProducts = asyncHandler(async (req, res) => {
-  // Pagination
   const page = parseInt(req.query.page) || 1;
   const limit = parseInt(req.query.limit) || 12;
   const skip = (page - 1) * limit;
 
-  const { remedy_for, price, q } = req.query;
+  const { category, price, q } = req.query;
 
-  /* ---------------- Base Filters ---------------- */
   let query = {
     isAvailable: true,
     isShowing: true,
   };
 
-  /* ---------------- Remedy Filter ---------------- */
-  if (remedy_for) {
-    query.remedy_for = { $in: remedy_for.split(",") };
+  /* 🔥 Category filter */
+  if (category && CATEGORY_KEYWORDS[category]) {
+    query.keywords = {
+      $in: CATEGORY_KEYWORDS[category].map(k => new RegExp(k, "i"))
+    };
   }
 
-  /* ---------------- Keyword Search ---------------- */
+  /* 🔍 Search */
   if (q && q.trim()) {
-    const search = q.trim().toLowerCase();
-
     query.$or = [
-      { name: { $regex: search, $options: "i" } },
-      { keywords: { $regex: search, $options: "i" } },
+      { name: { $regex: q, $options: "i" } },
+      { keywords: { $regex: q, $options: "i" } },
     ];
   }
 
-  /* ---------------- Price Sorting ---------------- */
-  let sort = {};
-  if (price === "low") {
-    sort = { "variants.price": 1 };
-  } else if (price === "high") {
-    sort = { "variants.price": -1 };
-  } else {
-    sort = { createdAt: -1 };
-  }
+  /* 💰 Sorting */
+  let sort = { createdAt: -1 };
+  if (price === "low") sort = { "variants.price": 1 };
+  if (price === "high") sort = { "variants.price": -1 };
 
-  /* ---------------- Query DB ---------------- */
   const [products, totalCount] = await Promise.all([
-    Product.find(query)
-      .sort(sort)
-      .skip(skip)
-      .limit(limit)
-      .lean(),
-
+    Product.find(query).sort(sort).skip(skip).limit(limit).lean(),
     Product.countDocuments(query),
   ]);
 
-  res.status(200).json({
-    products,
-    totalCount,
-  });
+  res.status(200).json({ products, totalCount });
 });
 
-const getRemedyOptions = async (req, res) => {
-  try {
-    const remedies = await Product.distinct("remedy_for", {
-      isAvailable: true,
-    });
-    
-
-    res.status(200).json(remedies.filter(Boolean));
-  } catch (err) {
-    res.status(500).json({ message: "Failed to load remedies" });
-  }
-};
 
 
 const showProductPage = asyncHandler(async (req, res) => {
@@ -295,6 +279,7 @@ const updateProductDetails = asyncHandler(async (req, res) => {
     "safety_info",
     "dosage",
     "category",
+    "keywords",
     "mainPageSection",
     "isAvailable",
     "isShowing",
@@ -412,4 +397,4 @@ const addOrUpdateReview = async (req, res) => {
 
 
 
-export { showProductAtHome, showProductPage, createProduct, updateProductDetails, shopAllProducts, fetchAllSkus, deleteProductBySku,addOrUpdateReview, getRemedyOptions }
+export { showProductAtHome, showProductPage, createProduct, updateProductDetails, shopAllProducts, fetchAllSkus, deleteProductBySku,addOrUpdateReview }

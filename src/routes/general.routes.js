@@ -1,4 +1,4 @@
-import { fetchAllSkus, getRemedyOptions, shopAllProducts, showProductAtHome, showProductPage } from "../controllers/product.controller.js";
+import { fetchAllSkus, shopAllProducts, showProductAtHome, showProductPage } from "../controllers/product.controller.js";
 import { confirmOrder, createGuestOrder, orderShprcktWebhook } from "../controllers/order.controller.js";
 import { Router } from "express";
 import { completeOnboard, getReturningCustomer, verifyOTP } from "../controllers/user.controller.js";
@@ -26,7 +26,7 @@ router.route("/create-order-shprcktWebhook").post(orderShprcktWebhook)
 
 router.route("/shop-all").get(shopAllProducts)
 
-router.route("/remedy-options").get(getRemedyOptions)
+
 
  
 router.route("/products/:sku").get(showProductPage)

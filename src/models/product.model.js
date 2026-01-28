@@ -138,6 +138,7 @@ productSchema.index({
   name: "text",
   keywords: "text",
 });
+productSchema.index({ keywords: 1 });
 
 
 export const Product = mongoose.model('Product', productSchema);
