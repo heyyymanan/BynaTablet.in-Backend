@@ -17,6 +17,10 @@ router.route("/get-exsisting-customer").get(getReturningCustomer);
 router.route("/create-order-guest").post(createGuestOrder)
 router.route("/verify-phone-otp").post(verifyPhoneOTP)
 router.route("/get-shipping-charge").get(getShippingCharge)
+router.get("/health", (req, res) => {
+  res.sendStatus(200);
+});
+
 
 
 // -----------------------------------------------------------------------------------------------------------------------------------------
