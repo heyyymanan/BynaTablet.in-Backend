@@ -165,7 +165,8 @@ const createProduct = asyncHandler(async (req, res) => {
     isAvailable,
     isShowing,
     variants,
-    category
+    category,
+    keywords
   } = productDetails;
   // Destructuring
 
@@ -199,6 +200,7 @@ const createProduct = asyncHandler(async (req, res) => {
     isShowing,
     variants,
     category,
+    keywords,
     images: uploadedImageUrls,
 
   });
