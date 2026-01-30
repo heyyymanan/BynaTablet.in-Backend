@@ -289,7 +289,7 @@ const updateProductDetails = asyncHandler(async (req, res) => {
   topLevelFields.forEach((field) => {
     if (parsedProductData[field] !== undefined) {
       // Convert comma-separated to array for those fields
-      if (["remedy_for", "key_benefits", "safety_info"].includes(field) && typeof parsedProductData[field] === "string") {
+      if (["remedy_for", "key_benefits", "safety_info","mainPageSection","keywords"].includes(field) && typeof parsedProductData[field] === "string") {
         product[field] = parsedProductData[field]
           .split(",")
           .map((s) => s.trim());
