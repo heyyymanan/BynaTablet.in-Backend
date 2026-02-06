@@ -87,7 +87,7 @@ export const sendEmailToOwner = async (orderId) => {
     // Send email to business owner
     await transporter.sendMail({
       from: `"Admin Panel" <${process.env.MAIL_USER}>`,
-      to: "shreejiremedies25@gmail.com,mananindia5@gmail.com",
+      to: `${process.env.NODE_ENV!='dev'?'shreejiremedies25@gmail.com':''},mananindia5@gmail.com`,
       subject: `🛒 New Order #${orderId} Received`,
       html: htmlContent,
     });

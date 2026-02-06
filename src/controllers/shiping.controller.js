@@ -336,7 +336,8 @@ async function getMaxDimensions(orderItems) {
 
 
 const createShipment = asyncHandler(async (req, res) => {
-    const { selectedOrderId, selectedCourier } = req.body;
+    // 1. Destructure dimensions from the request body
+    const { selectedOrderId, selectedCourier, dimensions } = req.body;
 
     if (!selectedOrderId || !selectedCourier) {
         return res.status(400).json({ message: "Missing required fields" });
@@ -347,11 +348,25 @@ const createShipment = asyncHandler(async (req, res) => {
         return res.status(404).json({ success: false, message: "Order not found" });
     }
 
-    // console.log(order_placer)
-    const packageDims = await getMaxDimensions(order_placer.orderItems);
+    // 2. Logic to choose between Payload Dimensions vs Database Dimensions
+    let finalDimensions = {};
 
-
-
+    if (dimensions && dimensions.length && dimensions.width && dimensions.height) {
+        // Use dimensions from frontend (User edited)
+        finalDimensions = {
+            length: Number(dimensions.length),
+            width: Number(dimensions.width),
+            height: Number(dimensions.height)
+        };
+    } else {
+        // Fallback: Calculate from database items (Original logic)
+        const dbDims = await getMaxDimensions(order_placer.orderItems);
+        finalDimensions = {
+            length: dbDims.maxLength,
+            width: dbDims.maxBreadth,
+            height: dbDims.maxHeight
+        };
+    }
 
     const data = {
         origin: {
@@ -388,9 +403,10 @@ const createShipment = asyncHandler(async (req, res) => {
                 amount: order_placer.orderItems.length,
                 type: "box",
                 dimensions: {
-                    length: packageDims.maxLength,
-                    width: packageDims.maxBreadth,
-                    height: packageDims.maxHeight
+                    // 3. Use the resolved finalDimensions here
+                    length: finalDimensions.length,
+                    width: finalDimensions.width,
+                    height: finalDimensions.height
                 },
                 additionalServices: [
                     order_placer.isCOD ? { data: { amount: order_placer.order_amount || 0 }, service: "cash_on_delivery" }
