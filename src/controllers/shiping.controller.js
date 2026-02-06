@@ -278,33 +278,43 @@ const indiaStateCodes = {
 async function getMaxDimensions(orderItems) {
     let maxLength = 0;
     let maxBreadth = 0;
-    let maxHeight = 0;
+    let totalHeight = 0; // Changed from 'maxHeight' to 'totalHeight'
 
-    // Extract all product IDs
     const productIds = orderItems.map(item => item.productId.$oid || item.productId);
-
-    // Fetch all relevant products in one DB call
     const products = await Product.find({ _id: { $in: productIds } }).lean();
 
     for (const item of orderItems) {
         const product = products.find(p => p._id.toString() === (item.productId.$oid || item.productId).toString());
         if (!product) continue;
 
-        // Find the correct variant by SKU
         const variant = product.variants.find(v => v.sku === item.variantSku);
         if (!variant) continue;
 
-        // Parse numbers from stored strings
+        // 1. Get the quantity from the orderItem (default to 1)
+        const qty = item.quantity || 1;
+
         const length = parseFloat(variant.length);
         const breadth = parseFloat(variant.breadth);
         const height = parseFloat(variant.height);
 
+        // 2. Base Dimensions: We still take the MAX for Length and Breadth
+        // (Imagine the box base is as big as the widest item)
         if (!isNaN(length)) maxLength = Math.max(maxLength, length);
         if (!isNaN(breadth)) maxBreadth = Math.max(maxBreadth, breadth);
-        if (!isNaN(height)) maxHeight = Math.max(maxHeight, height);
+
+        // 3. Height: We SUM the height multiplied by quantity
+        // (Imagine stacking the items one on top of another)
+        if (!isNaN(height)) {
+            totalHeight += (height * qty); 
+        }
     }
 
-    return { maxLength, maxBreadth, maxHeight };
+    // Usually shipping APIs require a minimum height (e.g., 0.5 or 1)
+    return { 
+        maxLength, 
+        maxBreadth, 
+        maxHeight: totalHeight > 0 ? totalHeight : 1 
+    };
 }
 
 
