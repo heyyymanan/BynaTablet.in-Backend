@@ -278,7 +278,8 @@ const indiaStateCodes = {
 async function getMaxDimensions(orderItems) {
     let maxLength = 0;
     let maxBreadth = 0;
-    let totalHeight = 0; // Changed from 'maxHeight' to 'totalHeight'
+    let maxItemHeight = 0; // The height of the tallest single item
+    let totalVolume = 0;
 
     const productIds = orderItems.map(item => item.productId.$oid || item.productId);
     const products = await Product.find({ _id: { $in: productIds } }).lean();
@@ -290,30 +291,46 @@ async function getMaxDimensions(orderItems) {
         const variant = product.variants.find(v => v.sku === item.variantSku);
         if (!variant) continue;
 
-        // 1. Get the quantity from the orderItem (default to 1)
         const qty = item.quantity || 1;
+        
+        // Parse dimensions
+        const l = parseFloat(variant.length) || 0;
+        const b = parseFloat(variant.breadth) || 0;
+        const h = parseFloat(variant.height) || 0;
 
-        const length = parseFloat(variant.length);
-        const breadth = parseFloat(variant.breadth);
-        const height = parseFloat(variant.height);
+        if (l === 0 || b === 0 || h === 0) continue;
 
-        // 2. Base Dimensions: We still take the MAX for Length and Breadth
-        // (Imagine the box base is as big as the widest item)
-        if (!isNaN(length)) maxLength = Math.max(maxLength, length);
-        if (!isNaN(breadth)) maxBreadth = Math.max(maxBreadth, breadth);
+        // 1. Determine the "Footprint" of the box (Largest single item)
+        maxLength = Math.max(maxLength, l);
+        maxBreadth = Math.max(maxBreadth, b);
+        
+        // Track the tallest single item (the box can't be shorter than this)
+        maxItemHeight = Math.max(maxItemHeight, h);
 
-        // 3. Height: We SUM the height multiplied by quantity
-        // (Imagine stacking the items one on top of another)
-        if (!isNaN(height)) {
-            totalHeight += (height * qty); 
-        }
+        // 2. Add to Total Volume
+        totalVolume += (l * b * h * qty);
     }
 
-    // Usually shipping APIs require a minimum height (e.g., 0.5 or 1)
+    // 3. Calculate Minimum Height needed to contain this volume
+    const baseArea = maxLength * maxBreadth;
+    
+    let finalHeight = 0;
+    if (baseArea > 0) {
+        // This simulates spreading items out to fill the box
+        const calculatedHeight = totalVolume / baseArea;
+        
+        // The box height must be at least as tall as the tallest item, 
+        // OR the calculated volume height, whichever is bigger.
+        finalHeight = Math.max(calculatedHeight, maxItemHeight);
+    }
+
+    // Optional: Add 10% buffer for packing materials
+    // finalHeight = finalHeight * 1.1;
+
     return { 
         maxLength, 
         maxBreadth, 
-        maxHeight: totalHeight > 0 ? totalHeight : 1 
+        maxHeight: parseFloat(finalHeight.toFixed(2)) // Round to 2 decimals
     };
 }
 
