@@ -301,7 +301,39 @@ const getCurrentUser = asyncHandler(async (req, res) => {
 
 //---------------- Fetch User Details --------------------------------
 
-//Order Details
+//latest
+export const getOrdersByPhone = async (req, res) => {
+  try {
+    const { phone } = req.body;
+
+    if (!phone) {
+      return res.status(400).json({ message: "Phone number is required" });
+    }
+
+    // 1. Sanitize the phone number  (remove spaces/dashes)
+    const cleanPhone = phone.replace(/\D/g, ''); 
+
+    // 2. Query the Order collection directly
+    // We check both customer_details phone and shippingInfo phone to be safe
+    const orders = await Order.find({
+      $or: [
+        { "customer_details.customer_phone": cleanPhone },
+        { "shippingInfo.phone": cleanPhone }
+      ]
+    })
+    .populate("orderItems.productId", "name images") // Optional: populate product details if needed
+    .sort({ createdAt: -1 }); // Sort by newest first
+
+    return res.status(200).json(orders);
+
+  } catch (error) {
+    console.error("Error fetching orders by phone:", error);
+    return res.status(500).json({ message: "Internal Server Error" });
+  }
+};
+
+
+//Order Details via token
 const getOrders = asyncHandler(async (req, res) => {
     const orders = await Order.find({ userId: req.user._id });
     res.json(orders);

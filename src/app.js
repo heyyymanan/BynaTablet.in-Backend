@@ -109,11 +109,12 @@ import generalRouter from "./routes/general.routes.js";
 import userRouter from "./routes/user.routes.js";
 import adminRouter from "./routes/admin.routes.js";
 import paymentsRouter from "./routes/payment.routes.js";
+import { rateLimitMiddleware } from "./middlewares/userRateLimit.middleware.js";
 
 const API_BASE = `/api/${process.env.MV_KEY}/v1`;
 
 app.use(`${API_BASE}/general`, generalRouter);
-app.use(`${API_BASE}/users`, userRouter);
+app.use(`${API_BASE}/users`, rateLimitMiddleware ,userRouter);
 app.use(`${API_BASE}/admin`, adminRouter);
 app.use(`${API_BASE}/payment`, paymentsRouter);
 
