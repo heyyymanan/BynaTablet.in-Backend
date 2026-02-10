@@ -109,7 +109,7 @@ const OrderSchema = new mongoose.Schema(
       default: null,
     },
     courier_data: {
-      type: String,
+      type: Object,
       default: null,
     },
   },
