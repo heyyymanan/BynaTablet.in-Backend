@@ -292,7 +292,7 @@ async function getMaxDimensions(orderItems) {
         if (!variant) continue;
 
         const qty = item.quantity || 1;
-        
+
         // Parse dimensions
         const l = parseFloat(variant.length) || 0;
         const b = parseFloat(variant.breadth) || 0;
@@ -303,7 +303,7 @@ async function getMaxDimensions(orderItems) {
         // 1. Determine the "Footprint" of the box (Largest single item)
         maxLength = Math.max(maxLength, l);
         maxBreadth = Math.max(maxBreadth, b);
-        
+
         // Track the tallest single item (the box can't be shorter than this)
         maxItemHeight = Math.max(maxItemHeight, h);
 
@@ -313,12 +313,12 @@ async function getMaxDimensions(orderItems) {
 
     // 3. Calculate Minimum Height needed to contain this volume
     const baseArea = maxLength * maxBreadth;
-    
+
     let finalHeight = 0;
     if (baseArea > 0) {
         // This simulates spreading items out to fill the box
         const calculatedHeight = totalVolume / baseArea;
-        
+
         // The box height must be at least as tall as the tallest item, 
         // OR the calculated volume height, whichever is bigger.
         finalHeight = Math.max(calculatedHeight, maxItemHeight);
@@ -327,9 +327,9 @@ async function getMaxDimensions(orderItems) {
     // Optional: Add 10% buffer for packing materials
     // finalHeight = finalHeight * 1.1;
 
-    return { 
-        maxLength, 
-        maxBreadth, 
+    return {
+        maxLength,
+        maxBreadth,
         maxHeight: parseFloat(finalHeight.toFixed(2)) // Round to 2 decimals
     };
 }
@@ -480,32 +480,83 @@ const createShipment = asyncHandler(async (req, res) => {
     }
 });
 
-const updateOrderStatus = asyncHandler(async (req, res) => {
+const updateOrderStatusManual = asyncHandler(async (req, res) => {
     try {
-        const shipments_arr = req.body.data.map(shipment => ({
-            trackNo: shipment.tracking_number,
-            status: shipment.status
-        }));
+        const { orderId, status } = req.body;
 
-         await Promise.all(
-            shipments_arr.map(shipment =>
-                Order.findOneAndUpdate(
-                    { tracking_id: shipment.trackNo },
-                    { $set: { status: shipment.status } }
-                )
-            )
-        );
-        
+        // 1. Validation
+        if (!orderId || !status) {
+            return res.status(400).json({
+                success: false,
+                message: "Order ID and Status are required."
+            });
+        }
 
-        res.sendStatus(200); // respond after processing
-    } catch (err) {
-        console.error("Webhook error:", err);
-        res.sendStatus(500);
+        // Optional: Ensure the status is one of your valid enum values
+        const validStatuses = [
+            'Pending', 'Processing', 'Shipped',
+            'In-Transit', 'Delivered', 'Cancelled', 'Returned'
+        ];
+
+        if (!validStatuses.includes(status)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid status value provided."
+            });
+        }
+
+        // 2. Find the order
+        const order = await Order.findById(orderId);
+
+        if (!order) {
+            return res.status(404).json({
+                success: false,
+                message: "Order not found."
+            });
+        }
+
+        // 3. Update the status
+        order.status = status;
+
+        // 4. Special Logic: If Delivered
+        if (status === 'Delivered') {
+            order.deliveredAt = Date.now();
+
+            // If it was Cash on Delivery (COD), it is usually paid upon delivery
+            if (order.paymentMethod === 'COD' && !order.isPaid) {
+                order.isPaid = true;
+                order.paidAt = Date.now();
+            }
+        }
+
+        // 5. Special Logic: If Cancelled (Optional: Restock inventory logic here)
+        // if (status === 'Cancelled') { ... }
+
+        await order.save();
+
+        return res.status(200).json({
+            success: true,
+            message: `Order status updated to ${status}`,
+            order,
+        });
+
+    } catch (error) {
+        console.error("Error updating order status:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Internal Server Error",
+            error: error.message
+        });
     }
+});
+
+const updateOrderStatusEnvia = asyncHandler(async (req, res) => {
+   console.log(req.body)
+   res.status(200).json({})
 });
 
 
 
 
 
-export { generateShpRcktToken, listAvailableCouriers, createShipment, listAvailableCouriersdelhivery, updateOrderStatus };
+export { generateShpRcktToken, listAvailableCouriers, createShipment, listAvailableCouriersdelhivery, updateOrderStatusManual,updateOrderStatusEnvia };

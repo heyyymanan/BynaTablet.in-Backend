@@ -14,7 +14,7 @@ import {
 import { createProduct, deleteProductBySku, updateProductDetails } from "../controllers/product.controller.js";
 import { verifyadminJWT, authorizeRoles } from "../middlewares/adminAuth.middleware.js";
 import { upload } from "../middlewares/multer.middleware.js";
-import { createShipment, listAvailableCouriers, updateOrderStatus } from "../controllers/shiping.controller.js";
+import { createShipment, listAvailableCouriers, updateOrderStatusEnvia, updateOrderStatusManual } from "../controllers/shiping.controller.js";
 import { deleteOrderById, viewOrder } from "../controllers/order.controller.js";
 
 const router = Router()
@@ -47,7 +47,9 @@ router.post("/create-shipment", upload.none(), verifyadminJWT, authorizeRoles("a
 
 router.post("/update-db", verifyadminJWT, authorizeRoles("admin"), updateDb)
 
-router.post("/update-order-status", updateOrderStatus)
+router.put("/update-order-status-manual",verifyadminJWT, authorizeRoles("admin"), updateOrderStatusManual)
+
+// router.get("/update-order-status-envia", updateOrderStatusEnvia)
 
 // orders
 router.get("/view-orders", upload.none(), verifyadminJWT, authorizeRoles("admin"), viewOrder);
