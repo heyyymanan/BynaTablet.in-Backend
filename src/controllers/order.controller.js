@@ -69,6 +69,7 @@ const createGuestOrder = asyncHandler(async (req, res) => {
     shipping_price,
     discount,
     bill_amount,
+    courier_data
   } = OrderDetails;
 
   // ✅ Validations (basic)
@@ -195,6 +196,7 @@ const createGuestOrder = asyncHandler(async (req, res) => {
       status: status || "Pending",
       order_weight,
       bill_amount,
+      courier_data,
       shipping_price,
       discount,
     });

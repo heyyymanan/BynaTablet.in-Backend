@@ -108,6 +108,10 @@ const OrderSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    courier_data: {
+      type: String,
+      default: null,
+    },
   },
   {
     timestamps: true,
