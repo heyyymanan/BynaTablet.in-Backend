@@ -16,11 +16,14 @@ import { verifyadminJWT, authorizeRoles } from "../middlewares/adminAuth.middlew
 import { upload } from "../middlewares/multer.middleware.js";
 import { createShipment, listAvailableCouriers, updateOrderStatusEnvia, updateOrderStatusManual } from "../controllers/shiping.controller.js";
 import { deleteOrderById, viewOrder } from "../controllers/order.controller.js";
+import { getCheckoutAnalytics, getCheckoutEvents } from "../controllers/tracker.controller.js";
 
 const router = Router()
 
 // STREAM LOGS
 router.get("/bynatab-logs", upload.none(), verifyadminJWT, authorizeRoles("admin"), streamLogs);
+router.get("/checkout-analytics", upload.none(), verifyadminJWT, authorizeRoles("admin"), getCheckoutAnalytics);
+router.get("/checkout-events", upload.none(), verifyadminJWT, authorizeRoles("admin"), getCheckoutEvents);
 
 
 // routes

@@ -8,12 +8,14 @@ import { getProductsByCollectionId, getShiprocketCollections, getShiprocketProdu
 import { generateAccessToken } from "../controllers/shprkt_checkout.controller.js";
 import { getShippingCharge } from "../controllers/shippingLogistics.controller.js";
 import { verifyPhoneOTP } from "../controllers/msg91.controller.js";
+import { trackCheckoutEvent } from "../controllers/tracker.controller.js";
 
 const router = Router()
 
 
 // Guest Checkout
 router.route("/get-exsisting-customer").get(getReturningCustomer);
+router.route("/track").post(trackCheckoutEvent)
 router.route("/create-order-guest").post(createGuestOrder)
 router.route("/verify-phone-otp").post(verifyPhoneOTP)
 router.route("/get-shipping-charge").get(getShippingCharge)
