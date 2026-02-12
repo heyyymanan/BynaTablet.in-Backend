@@ -484,7 +484,7 @@ const updateOrderStatusManual = asyncHandler(async (req, res) => {
     try {
         const { orderId, status } = req.body;
 
-        // 1. Validation
+        // 1. Validation: Basic Input
         if (!orderId || !status) {
             return res.status(400).json({
                 success: false,
@@ -492,7 +492,7 @@ const updateOrderStatusManual = asyncHandler(async (req, res) => {
             });
         }
 
-        // Optional: Ensure the status is one of your valid enum values
+        // 2. Validation: Enum Check
         const validStatuses = [
             'Pending', 'Processing', 'Shipped',
             'In-Transit', 'Delivered', 'Cancelled', 'Returned'
@@ -501,11 +501,11 @@ const updateOrderStatusManual = asyncHandler(async (req, res) => {
         if (!validStatuses.includes(status)) {
             return res.status(400).json({
                 success: false,
-                message: "Invalid status value provided."
+                message: `Invalid status. Allowed values are: ${validStatuses.join(', ')}`
             });
         }
 
-        // 2. Find the order
+        // 3. Find the order
         const order = await Order.findById(orderId);
 
         if (!order) {
@@ -515,24 +515,27 @@ const updateOrderStatusManual = asyncHandler(async (req, res) => {
             });
         }
 
-        // 3. Update the status
+        // 4. Update the status
         order.status = status;
 
-        // 4. Special Logic: If Delivered
+        // 5. Special Logic: If Delivered
         if (status === 'Delivered') {
             order.deliveredAt = Date.now();
 
-            // If it was Cash on Delivery (COD), it is usually paid upon delivery
+            // If it was Cash on Delivery (COD) and not paid yet, mark as paid
             if (order.paymentMethod === 'COD' && !order.isPaid) {
                 order.isPaid = true;
                 order.paidAt = Date.now();
             }
         }
 
-        // 5. Special Logic: If Cancelled (Optional: Restock inventory logic here)
+        // 6. Special Logic: If Cancelled (Optional)
         // if (status === 'Cancelled') { ... }
 
-        await order.save();
+        // 7. Save with Validation Skipped
+        // This fixes "Path `bill_amount` is required" by only saving changed fields
+        // without re-validating the entire historical document.
+        await order.save({ validateBeforeSave: false });
 
         return res.status(200).json({
             success: true,

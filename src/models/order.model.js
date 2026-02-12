@@ -94,7 +94,7 @@ const OrderSchema = new mongoose.Schema(
     status: {
       type: String,
       default: "Pending",
-      enum: ["Pending", "In-Transit", "Delivered", "Canceled", "delivered", "pending", "canceled", "shipped", "Shipped"]
+      enum: ['Pending', 'Processing', 'Shipped', 'In-Transit', 'Delivered', 'Cancelled', 'Returned']
     },
     tracking_link: {
       type: String,
