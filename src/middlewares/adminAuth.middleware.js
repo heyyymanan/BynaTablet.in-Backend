@@ -16,7 +16,7 @@ export const verifyadminJWT = (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.REFRESH_TOKEN_SECRET); //on decoding -> gets the same credentials from which token was made
+    const decoded = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET); //on decoding -> gets the same credentials from which token was made
 
     req.user = decoded;
     
