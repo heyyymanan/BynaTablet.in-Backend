@@ -8,6 +8,7 @@ import { getClientIp, getIpTag } from "./utils/gteIP.js";
 
 import { globalLimiter } from "./limiters/globalLimiter.js";
 import { ipLimiter } from "./limiters/ipLimiter.js";
+import helmet from "helmet";
 
 configDotenv({ quiet: true });
 
@@ -43,6 +44,7 @@ app.use(
 
 /* ───────────────────────────────────────────── */
 /* Parsers */
+app.use(helmet());
 app.use(cookieParser());
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true }));
@@ -110,6 +112,7 @@ import userRouter from "./routes/user.routes.js";
 import adminRouter from "./routes/admin.routes.js";
 import paymentsRouter from "./routes/payment.routes.js";
 import { rateLimitMiddleware } from "./middlewares/userRateLimit.middleware.js";
+
 
 const API_BASE = `/api/${process.env.MV_KEY}/v1`;
 
