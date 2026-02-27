@@ -237,7 +237,7 @@ const createGuestOrder = asyncHandler(async (req, res) => {
   // ✅ Online Payment via PhonePe SDK
   if (paymentMethod === "Online") {
     try {
-      const redirectUrl = `https://bynatablet.in/payment-pending?orderId=${newOrder.orderId}`;
+      const redirectUrl = `https://bynatablet.in/?orderId=${newOrder.orderId}`;
 
       const sdkRequest = StandardCheckoutPayRequest.builder()
         .merchantOrderId(newOrder.orderId)
@@ -585,7 +585,7 @@ const createOrder = asyncHandler(async (req, res) => {
   if (paymentMethod === 'Online') {
 
     try {
-      const redirectUrl = `https://bynatablet.in/payment-pending?orderId=${newOrder.orderId}`;
+      const redirectUrl = `https://bynatablet.in/?orderId=${newOrder.orderId}`;
       const sdkRequest = StandardCheckoutPayRequest.builder()
         .merchantOrderId(newOrder.orderId)
         .amount(order_amount * 100)

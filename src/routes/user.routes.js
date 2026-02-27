@@ -12,27 +12,26 @@ const router = Router()
 
 //getOrdersByPhone
 
-router.route("/orders/search").post(getOrdersByPhone)
+router.route("").post(getOrdersByPhone)
 
 
 
 
+// router.route("").post(upload.fields([{ name: "avatar", maxCount: 1 }]), registerUser)
 
-// router.route("/register").post(upload.fields([{ name: "avatar", maxCount: 1 }]), registerUser)
-
-// router.route("/login").post(loginUser)
+// router.route("").post(loginUser)
 
 //secured routes
-router.route("/create-order").post(isAuthenticated,createOrder)
-router.route("/profile").get(isAuthenticated, getProfile)
+router.route("").post(isAuthenticated,createOrder)
+router.route("").get(isAuthenticated, getProfile)
 // router.route("/orders").get(isAuthenticated, getOrders)
-router.route("/wishlist").get(isAuthenticated, getWishlist)
-router.route("/logout").post( logoutUser)
-router.route("/review/:productId").post(isAuthenticated, addOrUpdateReview)
+router.route("").get(isAuthenticated, getWishlist)
+router.route("").post( logoutUser)
+router.route("").post(isAuthenticated, addOrUpdateReview)
 
 //unsecured routes
 
-router.route("/refresh-token").get(refreshAccessTokenuser)
+router.route("").get(refreshAccessTokenuser)
 
         
 

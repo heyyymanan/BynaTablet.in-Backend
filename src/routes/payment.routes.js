@@ -1,9 +1,6 @@
 import { Router } from "express";
-import { verifyPayment } from "../controllers/payment.controller.js";
 const router = Router()
 
-
-router.route("/verify-payment").get(verifyPayment)
-
+//Payment Routes Here
 
 export default router;

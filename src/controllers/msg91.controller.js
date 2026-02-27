@@ -18,7 +18,7 @@ export const sendWhatsappMessage = async (authKey, phoneNumbers, integrated_numb
           code: "en_GB",
           policy: "deterministic"
         },
-        namespace: "6b1c838a_f5b0_48d9_877e_f70c9ae09882",
+        namespace: "6b1c838a_f5b0_48d9_877e",
         to_and_components: [
           {
             to: phoneNumbers,

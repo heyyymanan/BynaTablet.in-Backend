@@ -44,12 +44,12 @@ const listAvailableCouriersdelhivery = asyncHandler(async (req, res) => {
             origin: {
                 number: "",
                 postalCode: pickup_postcode,
-                company: "Shreeji Remedies",
-                name: "Jyoti Mitra Vyas", // Contact person's name (could also map from your DB if needed)
-                email: "shreejiremedies25@gmail.com",
-                phone: "9928077671",
+                company: "Comapny_name",
+                name: "Admin_name", // Contact person's name (could also map from your DB if needed)
+                email: "Email@hello.com",
+                phone: "0000000000",
                 country: "IN",
-                street: "Surajpole",
+                street: "Bakers Street",
                 district: "other",
                 city: "Udaipur",
                 state: "RJ",
@@ -145,12 +145,12 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
                 origin: {
                     number: "",
                     postalCode: pickup_postcode,
-                    company: "Shreeji Remedies",
-                    name: "Jyoti Mitra Vyas",
-                    email: "shreejiremedies25@gmail.com",
-                    phone: "9928077671",
+                    company: "Comapny_name",
+                    name: "Admin_name", // Contact person's name (could also map from your DB if needed)
+                    email: "Email@hello.com",
+                    phone: "0000000000",
                     country: "IN",
-                    street: "37, Gyan Marg, Near RMV School, Surajpole,",
+                    street: "Bakers Street",
                     district: "other",
                     city: "Udaipur",
                     state: "RJ",
@@ -370,12 +370,12 @@ const createShipment = asyncHandler(async (req, res) => {
 
     const data = {
         origin: {
-            name: "Shreeji Remedies",
-            company: "Shreeji Remedies",
-            email: "shreejiremedies@gmail.com",
-            phone: "9928077671",
-            street: "37, Gyan Marg, Near RMV School, Surajpole,",
-            number: "",
+            company: "Comapny_name",
+            name: "Admin_name", // Contact person's name (could also map from your DB if needed)
+            email: "Email@hello.com",
+            phone: "0000000000",
+            country: "IN",
+            street: "Bakers Street",
             district: "other",
             city: "Udaipur",
             state: "RJ",
@@ -554,12 +554,12 @@ const updateOrderStatusManual = asyncHandler(async (req, res) => {
 });
 
 const updateOrderStatusEnvia = asyncHandler(async (req, res) => {
-   console.log(req.body)
-   res.status(200).json({})
+    console.log(req.body)
+    res.status(200).json({})
 });
 
 
 
 
 
-export { generateShpRcktToken, listAvailableCouriers, createShipment, listAvailableCouriersdelhivery, updateOrderStatusManual,updateOrderStatusEnvia };
+export { generateShpRcktToken, listAvailableCouriers, createShipment, listAvailableCouriersdelhivery, updateOrderStatusManual, updateOrderStatusEnvia };

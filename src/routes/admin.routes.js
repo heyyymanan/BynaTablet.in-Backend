@@ -21,42 +21,42 @@ import { getCheckoutAnalytics, getCheckoutEvents } from "../controllers/tracker.
 const router = Router()
 
 // STREAM LOGS
-router.get("/bynatab-logs", upload.none(), verifyadminJWT, authorizeRoles("admin"), streamLogs);
-router.get("/checkout-analytics", upload.none(), verifyadminJWT, authorizeRoles("admin"), getCheckoutAnalytics);
-router.get("/checkout-events", upload.none(), verifyadminJWT, authorizeRoles("admin"), getCheckoutEvents);
+router.get("", upload.none(), verifyadminJWT, authorizeRoles("admin"), streamLogs);
+router.get("", upload.none(), verifyadminJWT, authorizeRoles("admin"), getCheckoutAnalytics);
+router.get("", upload.none(), verifyadminJWT, authorizeRoles("admin"), getCheckoutEvents);
 
 
 // routes
 
-router.post("/register", upload.none(), registerAdmin);
-router.post("/login", loginAdmin);
-router.post("/logout", logoutAdmin);
-router.post("/refresh-token", refreshAccessTokenadmin);
-router.route("/fetchsku-admin").get(fetchAllSkusAdmin)
+router.post("", upload.none(), registerAdmin);
+router.post("", loginAdmin);
+router.post("", logoutAdmin);
+router.post("", refreshAccessTokenadmin);
+router.route("").get(fetchAllSkusAdmin)
 
 //product
 
-router.post("/create-product", upload.array("images", 5), verifyadminJWT, authorizeRoles("admin"), createProduct);
-router.post("/update-product", upload.fields([{ name: "image", maxCount: 5 }]), verifyadminJWT, authorizeRoles("admin"), updateProductDetails);
-router.route("/get-products/:sku").get(verifyadminJWT, authorizeRoles("admin"), getProductDetails)
+router.post("", upload.array("images", 5), verifyadminJWT, authorizeRoles("admin"), createProduct);
+router.post("", upload.fields([{ name: "image", maxCount: 5 }]), verifyadminJWT, authorizeRoles("admin"), updateProductDetails);
+router.route("").get(verifyadminJWT, authorizeRoles("admin"), getProductDetails)
 
-router.delete("/delete-product/:sku", verifyadminJWT, authorizeRoles("admin"), deleteProductBySku);
+router.delete("", verifyadminJWT, authorizeRoles("admin"), deleteProductBySku);
 
 //SHIPMENT LATEST
-router.post("/list-available-couriers", upload.none(), verifyadminJWT, authorizeRoles("admin"), listAvailableCouriers);
+router.post("", upload.none(), verifyadminJWT, authorizeRoles("admin"), listAvailableCouriers);
 
-router.post("/create-shipment", upload.none(), verifyadminJWT, authorizeRoles("admin"), createShipment);
+router.post("", upload.none(), verifyadminJWT, authorizeRoles("admin"), createShipment);
 
 
-router.post("/update-db", verifyadminJWT, authorizeRoles("admin"), updateDb)
+router.post("", verifyadminJWT, authorizeRoles("admin"), updateDb)
 
-router.put("/update-order-status-manual",verifyadminJWT, authorizeRoles("admin"), updateOrderStatusManual)
+router.put("",verifyadminJWT, authorizeRoles("admin"), updateOrderStatusManual)
 
 // router.get("/update-order-status-envia", updateOrderStatusEnvia)
 
 // orders
-router.get("/view-orders", upload.none(), verifyadminJWT, authorizeRoles("admin"), viewOrder);
-router.delete("/del-order/:_id", verifyadminJWT, authorizeRoles("admin"), deleteOrderById);
+router.get("", upload.none(), verifyadminJWT, authorizeRoles("admin"), viewOrder);
+router.delete("", verifyadminJWT, authorizeRoles("admin"), deleteOrderById);
 
 
 

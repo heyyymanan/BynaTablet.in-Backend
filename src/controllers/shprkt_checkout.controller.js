@@ -25,7 +25,7 @@ export const generateAccessToken = asyncHandler(async (req, res) => {
                     quantity: item.quantity,
                 }))
             },
-            redirect_url: `https://bynatablet.in/order-success?orderId=${oId}`,
+            redirect_url: `https://bynatablet.in/?orderId=${oId}`,
             timestamp: new Date().toISOString(),
         };
 

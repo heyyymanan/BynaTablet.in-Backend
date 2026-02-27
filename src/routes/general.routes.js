@@ -14,56 +14,56 @@ const router = Router()
 
 
 // Guest Checkout
-router.route("/get-exsisting-customer").get(getReturningCustomer);
-router.route("/track").post(trackCheckoutEvent)
-router.route("/create-order-guest").post(createGuestOrder)
-router.route("/verify-phone-otp").post(verifyPhoneOTP)
-router.route("/get-shipping-charge").get(getShippingCharge)
-router.get("/health", (req, res) => {
+router.route("").get(getReturningCustomer);
+router.route("").post(trackCheckoutEvent)
+router.route("").post(createGuestOrder)
+router.route("").post(verifyPhoneOTP)
+router.route("").get(getShippingCharge)
+router.get("", (req, res) => {
   res.sendStatus(200);
 });
 
 
 
 // -----------------------------------------------------------------------------------------------------------------------------------------
-router.route("/fetch-product").get(showProductAtHome)
+router.route("").get(showProductAtHome)
 
-router.route("/create-order-shprcktWebhook").post(orderShprcktWebhook)
+router.route("").post(orderShprcktWebhook)
 
-router.route("/shop-all").get(shopAllProducts)
+router.route("").get(shopAllProducts)
 
 
 
  
-router.route("/products/:sku").get(showProductPage)
+router.route("").get(showProductPage)
 
-router.route("/fetchsku").get(fetchAllSkus)
+router.route("").get(fetchAllSkus)
 
 
 
-router.route("/confirm-order").post(confirmOrder) // NOT USED ?
+router.route("").post(confirmOrder) // NOT USED ?
 
-router.route("/list-available-couriers").post(listAvailableCouriers)
+router.route("").post(listAvailableCouriers)
 
-router.route("/list-available-couriers-delhivery").post(listAvailableCouriersdelhivery) // needed for frontend
+router.route("").post(listAvailableCouriersdelhivery) // needed for frontend
 
-router.route("/test").post(Test)
+router.route("").post(Test)
 
-router.route("/msg91verifyotp").post(verifyOTP)
+router.route("").post(verifyOTP)
 
-router.route("/completeonboarding").put(completeOnboard)
+router.route("").put(completeOnboard)
 
 // ----------------------------------------------------------------------------------------------------------------- SHipRocket Checkout API---------------------------------
 
-router.get("/shiprocket/fetch-products", getShiprocketProducts);
+router.get("", getShiprocketProducts);
 
-router.get("/shiprocket/collections", getShiprocketCollections);
+router.get("", getShiprocketCollections);
 
-router.get("/shiprocket/products-by-collection", getProductsByCollectionId);
+router.get("", getProductsByCollectionId);
 
 // --------------------------------------------------------------------------
 
-router.post("/shiprocket/generate-access-token", generateAccessToken);
+router.post("", generateAccessToken);
 
 
 export default router;

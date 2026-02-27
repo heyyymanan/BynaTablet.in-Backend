@@ -7,12 +7,12 @@ export const Test = asyncHandler(async (req, res) => {
             origin: {
                 number: "",
                 postalCode: "313001",
-                company: "Shreeji Remedies",
-                name: "Manan", // Contact person's name
-                email: "shreejiremedies@gmail.com",
-                phone: "9928077671",
+                company: "Comapny_name",
+                name: "Admin_name", // Contact person's name (could also map from your DB if needed)
+                email: "Email@hello.com",
+                phone: "0000000000",
                 country: "IN",
-                street: "Surajpole",
+                street: "Bakers Street",
                 district: "other",
                 city: "Udaipur",
                 state: "RJ",
