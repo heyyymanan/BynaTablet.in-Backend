@@ -221,7 +221,7 @@ const listAvailableCouriers = asyncHandler(async (req, res) => {
 
                 results.push(response.data);
             } catch (error) {
-                console.error(`Error for carrier ${carrierName}:`, error.response?.data || error.message);
+                console.error(`Error fetching carrier rates`, error.response?.data || error.message);
             }
         }
 

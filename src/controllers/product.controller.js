@@ -19,43 +19,79 @@ const CATEGORY_KEYWORDS = {
 };
 
 const shopAllProducts = asyncHandler(async (req, res) => {
-  const page = parseInt(req.query.page) || 1;
-  const limit = parseInt(req.query.limit) || 12;
+  // -----------------------------
+  // Pagination (safe defaults)
+  // -----------------------------
+  const page = Math.max(parseInt(req.query.page) || 1, 1);
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 12, 1), 50);
   const skip = (page - 1) * limit;
 
   const { category, price, q } = req.query;
 
+  // -----------------------------
+  // Base Query
+  // -----------------------------
   let query = {
     isAvailable: true,
     isShowing: true,
   };
 
-  /* 🔥 Category filter */
+  // -----------------------------
+  // 🔥 Category Filter (SAFE)
+  // -----------------------------
   if (category && CATEGORY_KEYWORDS[category]) {
+    // No dynamic regex — exact match only
     query.keywords = {
-      $in: CATEGORY_KEYWORDS[category].map(k => new RegExp(k, "i"))
+      $in: CATEGORY_KEYWORDS[category],
     };
   }
 
-  /* 🔍 Search */
+  // -----------------------------
+  // 🔍 Search (Escaped Regex)
+  // -----------------------------
   if (q && q.trim()) {
+    const escapeRegex = (str) =>
+      str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    const safeSearch = escapeRegex(q.trim());
+
     query.$or = [
-      { name: { $regex: q, $options: "i" } },
-      { keywords: { $regex: q, $options: "i" } },
+      { name: { $regex: safeSearch, $options: "i" } },
+      { keywords: { $regex: safeSearch, $options: "i" } },
     ];
   }
 
-  /* 💰 Sorting */
+  // -----------------------------
+  // 💰 Sorting
+  // -----------------------------
   let sort = { createdAt: -1 };
-  if (price === "low") sort = { "variants.price": 1 };
-  if (price === "high") sort = { "variants.price": -1 };
 
+  if (price === "low") {
+    sort = { "variants.price": 1 };
+  }
+
+  if (price === "high") {
+    sort = { "variants.price": -1 };
+  }
+
+  // -----------------------------
+  // Execute Queries in Parallel
+  // -----------------------------
   const [products, totalCount] = await Promise.all([
-    Product.find(query).sort(sort).skip(skip).limit(limit).lean(),
+    Product.find(query)
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .lean(),
     Product.countDocuments(query),
   ]);
 
-  res.status(200).json({ products, totalCount });
+  res.status(200).json({
+    page,
+    totalPages: Math.ceil(totalCount / limit),
+    totalCount,
+    products,
+  });
 });
 
 
