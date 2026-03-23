@@ -20,8 +20,6 @@ app.set("trust proxy", true);
 /* ───────────────────────────────────────────── */
 /* CORS */
 const allowedOrigins = [
-  "https://admins.bynatablet.in",
-  "https://bynatablet.in",
   "http://localhost:3000",
   "http://localhost:3001",
   "https://localhost:3001",
